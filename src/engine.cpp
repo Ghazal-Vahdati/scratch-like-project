@@ -41,9 +41,7 @@ void executeBlocks(Block * firstBlock, Sprite * mySprite)
     }
 }
 
-void executeMotion(Block * firstBlock, Sprite * mySprite){
 
-}
 void executeLooks(Block * firstBlock, Sprite * mySprite){
 
 }

@@ -10,6 +10,7 @@ add_executable(scratch-like-project
         include/structures.h
         include/engine.h
         src/engine.cpp
+        src/motion_blocks.cpp
 )
 target_include_directories(scratch-like-project PRIVATE "${CMAKE_SOURCE_DIR}/include")
 
