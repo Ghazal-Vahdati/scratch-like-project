@@ -88,6 +88,7 @@ struct Block{
     //parameters:
     double number1, number2;
     string text1, text2;
+    bool boolean1, boolean2;
 
     struct Block *arg1;
     struct Block *arg2;
