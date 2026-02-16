@@ -32,7 +32,8 @@ void moveSteps(Block * myBlock, Sprite * mySprite){
     } else if(myBlock->number1!=-0.01){
         step=myBlock->number1;
     }
-    mySprite->x+=step;
+    mySprite->x+=step*cos(mySprite->direction);
+    mySprite->y-=step*sin(mySprite->direction);
 }
 
 
