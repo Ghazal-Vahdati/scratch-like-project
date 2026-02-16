@@ -7,7 +7,9 @@ add_executable(scratch-like-project
         src/main.cpp
         include/main_loop.h
         src/main_loop.cpp
-        include/structures.h)
+        include/structures.h
+        include/engine.h
+        src/engine.cpp)
 target_include_directories(scratch-like-project PRIVATE "${CMAKE_SOURCE_DIR}/include")
 
 target_link_libraries(${PROJECT_NAME} -lmingw32 -lSDL2main -lSDL2 -lSDL2_image -lSDL2_ttf -lSDL2_mixer)
