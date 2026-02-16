@@ -57,9 +57,6 @@ void executeControl(Block * firstBlock, Sprite * mySprite){
 void executeSensing(Block * firstBlock, Sprite * mySprite){
 
 }
-void executeOperators(Block * firstBlock, Sprite * mySprite){
-
-}
 void executeVariables(Block * firstBlock, Sprite * mySprite){
 
 }
