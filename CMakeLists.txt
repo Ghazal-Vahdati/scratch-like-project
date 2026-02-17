@@ -10,6 +10,10 @@ add_executable(scratch-like-project
         src/file/SaveProject.cpp
         include/file/LoadProject.h
         src/file/LoadProject.cpp
+        include/file/NewProject.h
+        include/file/PromptSave.h
+        src/file/NewProject.cpp
+        src/file/PromptSave.cpp
 )
 
 
