@@ -16,6 +16,8 @@ add_executable(scratch-like-project
         src/file/PromptSave.cpp
         include/file/DeleteProject.h
         src/file/DeleteProject.cpp
+        include/file/SerializeProject.h
+        src/file/SerializeProject.cpp
 )
 
 
