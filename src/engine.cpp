@@ -27,9 +27,6 @@ void executeBlocks(Block * firstBlock, Sprite * mySprite)
             case SENSING:
                 executeSensing(current, mySprite);
                 break;
-            case OPERATORS:
-                executeOperators(current, mySprite);
-                break;
             case VARIABLES:
                 executeVariables(current, mySprite);
                 break;

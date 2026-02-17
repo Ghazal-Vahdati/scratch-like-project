@@ -4,95 +4,90 @@
 
 #include "engine.h"
 
-void executeOperators(Block * myBlock, Sprite * mySprite){
-    switch(mySprite->id){
+double evaluate(Block * myBlock, Sprite * mySprite){
+    if(myBlock== nullptr){
+        return 0;
+    }
+    switch(myBlock->id){
         case PLUS:
-            op_plus(myBlock, mySprite);
-            break;
+            return op_plus(myBlock, mySprite);
         case MINUS:
-            op_minus(myBlock, mySprite);
-            break;
+            return op_minus(myBlock, mySprite);
         case MULTIPLY:
-            op_multiply(myBlock, mySprite);
-            break;
+            return op_multiply(myBlock, mySprite);
         case DIVIDE:
-            op_divide(myBlock, mySprite);
-            break;
+            return op_divide(myBlock, mySprite);
         case GREATER_THAN:
-            op_greater_than(myBlock, mySprite);
-            break;
+            return op_greater_than(myBlock, mySprite);
         case SMALLER_THAN:
-            op_smaller_than(myBlock, mySprite);
-            break;
+            return op_smaller_than(myBlock, mySprite);
         case EQUALS:
-            op_equals(myBlock, mySprite);
-            break;
+            return op_equals(myBlock, mySprite);
         case AND:
-            op_and(myBlock, mySprite);
-            break;
+            return op_and(myBlock, mySprite);
         case OR:
-            op_or(myBlock, mySprite);
-            break;
+            return op_or(myBlock, mySprite);
         case NOT:
-            op_not(myBlock, mySprite);
-            break;
+            return op_not(myBlock, mySprite);
+        default:
+            return myBlock->number1;
     }
 }
 
 
 double op_plus(Block * myBlock, Sprite * mySprite){
-    double result;
-    result=(myBlock->number1)+(myBlock->number2);
-    return result;
+    return evaluate(myBlock->arg1, mySprite)+evaluate(myBlock->arg2, mySprite);
 }
 
 
 double op_minus(Block * myBlock, Sprite * mySprite){
-    double result;
-    result=(myBlock->number1)-(myBlock->number2);
-    return result;
+    return evaluate(myBlock->arg1, mySprite)-evaluate(myBlock->arg2, mySprite);
 }
 
 
 double op_multiply(Block * myBlock, Sprite * mySprite) {
-    double result;
-    result=(myBlock->number1)*(myBlock->number2);
-    return result;
+    return evaluate(myBlock->arg1, mySprite)*evaluate(myBlock->arg2, mySprite);
 }
 
 
 double op_divide(Block * myBlock, Sprite * mySprite){
-    double result;
-    result=(myBlock->number1)/(myBlock->number2);
+    //for now:
+    return evaluate(myBlock->arg1, mySprite)/evaluate(myBlock->arg2, mySprite);
+}
+
+
+double op_greater_than(Block * myBlock, Sprite * mySprite){
+    return evaluate(myBlock->arg1, mySprite)>evaluate(myBlock->arg2, mySprite);
+}
+
+
+double op_smaller_than(Block * myBlock, Sprite * mySprite){
+    return evaluate(myBlock->arg1, mySprite)<evaluate(myBlock->arg2, mySprite);
+}
+
+
+double op_equals(Block * myBlock, Sprite * mySprite){
+    //for now:
+    return evaluate(myBlock->arg1, mySprite)==evaluate(myBlock->arg2, mySprite);
+}
+
+
+double op_and(Block * myBlock, Sprite * mySprite){
+    bool left=(evaluate(myBlock->arg1, mySprite)!=0);
+    bool right=(evaluate(myBlock->arg2, mySprite)!=0);
+    double result=(left && right)?1.0:0.0;
     return result;
 }
 
 
-bool op_greater_than(Block * myBlock, Sprite * mySprite){
-
+double op_or(Block * myBlock, Sprite * mySprite){
+    bool left=(evaluate(myBlock->arg1, mySprite)!=0);
+    bool right=(evaluate(myBlock->arg2, mySprite)!=0);
+    double result=(left || right)?1.0:0.0;
+    return result;
 }
 
 
-bool op_smaller_than(Block * myBlock, Sprite * mySprite){
-
-}
-
-
-bool op_equals(Block * myBlock, Sprite * mySprite){
-
-}
-
-
-bool op_and(Block * myBlock, Sprite * mySprite){
-
-}
-
-
-bool op_or(Block * myBlock, Sprite * mySprite){
-
-}
-
-
-bool op_not(Block * myBlock, Sprite * mySprite){
-
+double op_not(Block * myBlock, Sprite * mySprite){
+    return (evaluate(myBlock->arg1, mySprite)==0.0)?1.0:0.0;
 }

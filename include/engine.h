@@ -35,17 +35,17 @@ void executeControl(Block * myBlock, Sprite * mySprite);
 void executeSensing(Block * myBlock, Sprite * mySprite);
 
 
-void executeOperators(Block * myBlock, Sprite * mySprite);
+double evaluate(Block * myBlock, Sprite * mySprite);
 double op_plus(Block * myBlock, Sprite * mySprite);
 double op_minus(Block * myBlock, Sprite * mySprite);
 double op_multiply(Block * myBlock, Sprite * mySprite);
 double op_divide(Block * myBlock, Sprite * mySprite);
-bool op_greater_than(Block * myBlock, Sprite * mySprite);
-bool op_smaller_than(Block * myBlock, Sprite * mySprite);
-bool op_equals(Block * myBlock, Sprite * mySprite);
-bool op_and(Block * myBlock, Sprite * mySprite);
-bool op_or(Block * myBlock, Sprite * mySprite);
-bool op_not(Block * myBlock, Sprite * mySprite);
+double op_greater_than(Block * myBlock, Sprite * mySprite);
+double op_smaller_than(Block * myBlock, Sprite * mySprite);
+double op_equals(Block * myBlock, Sprite * mySprite);
+double op_and(Block * myBlock, Sprite * mySprite);
+double op_or(Block * myBlock, Sprite * mySprite);
+double op_not(Block * myBlock, Sprite * mySprite);
 
 
 void executeVariables(Block * myBlock, Sprite * mySprite);
