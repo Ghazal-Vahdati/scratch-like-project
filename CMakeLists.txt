@@ -8,6 +8,8 @@ add_executable(scratch-like-project
         include/model/ProjectState.h
         include/file/SaveProject.h
         src/file/SaveProject.cpp
+        include/file/LoadProject.h
+        src/file/LoadProject.cpp
 )
 
 
