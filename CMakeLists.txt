@@ -6,4 +6,9 @@ set(CMAKE_CXX_STANDARD 17)
 add_executable(scratch-like-project
         src/main.cpp
         include/model/ProjectState.h
+        include/file/SaveProject.h
+        src/file/SaveProject.cpp
 )
+
+
+target_include_directories(scratch-like-project PRIVATE include)

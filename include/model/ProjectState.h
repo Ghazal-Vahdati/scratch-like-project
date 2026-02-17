@@ -9,7 +9,7 @@
 using namespace std;
 
 struct ProjectState {
-    string name = "Untitled";
+    string projectName = "Untitled";
     bool hasUnsavedChanges = false;
 };
 
