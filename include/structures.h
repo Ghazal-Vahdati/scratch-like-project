@@ -75,10 +75,9 @@ const int LETTER_N_OF=712;
 const int JOIN=713;
 
 const int VARIABLES=800;
-const int MAKE_VARIABLE_INT=801;
-const int MAKE_VARIABLE_STRING=802;
-const int SET_VARIABLE=803;
-const int CHANGE_VARIABLE=804;
+const int MAKE_VARIABLE=801;
+const int SET_VARIABLE=802;
+const int CHANGE_VARIABLE=803;
 
 
 struct Block{

@@ -12,6 +12,7 @@ add_executable(scratch-like-project
         src/engine.cpp
         src/motion_blocks.cpp
         src/operators_blocks.cpp
+        src/variables.cpp
 )
 target_include_directories(scratch-like-project PRIVATE "${CMAKE_SOURCE_DIR}/include")
 

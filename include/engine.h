@@ -49,6 +49,9 @@ double op_not(Block * myBlock, Sprite * mySprite);
 
 
 void executeVariables(Block * myBlock, Sprite * mySprite);
+void makeVariable(Block * myBlock, Sprite * mySprite);
+void setVariable(Block * myBlock, Sprite * mySprite);
+void changeVariable(Block * myBlock, Sprite * mySprite);
 
 
 void executeMyBlocks(Block * myBlock, Sprite * mySprite);
