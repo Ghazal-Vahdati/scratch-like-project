@@ -7,6 +7,8 @@
 
 
 #include <iostream>
+#include <string>
+#include <map>
 using namespace std;
 
 const int MOTION=100;
@@ -80,6 +82,18 @@ const int SET_VARIABLE=802;
 const int CHANGE_VARIABLE=803;
 
 
+struct myVariable{
+    bool isString;
+    double numValue;
+    string strValue;
+    myVariable(){
+        isString=false;
+        numValue=0;
+        strValue="";
+    }
+};
+
+
 struct Block{
     int id;
     int category;
@@ -97,14 +111,15 @@ struct Block{
 };
 
 
-    struct Sprite{
-        int id;
-        string name;
-        double x, y;
-        double direction;
-        double size;
-        bool isVisible;
-        struct Block * firstBlock;
-    };
+struct Sprite{
+    int id;
+    string name;
+    double x, y;
+    double direction;
+    double size;
+    bool isVisible;
+    map <string, myVariable> spriteVariables;
+    struct Block * firstBlock;
+};
 
 #endif //SCRATCH_LIKE_PROJECT_STRUCTURES_H
