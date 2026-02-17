@@ -8,6 +8,6 @@
 #include "model/ProjectState.h"
 
 string SerializeProject (const ProjectState& project);
-bool deserializeProject (ProjectState& project, const string& text);
+bool DeserializeProject (ProjectState& project, const string& text);
 
 #endif //SCRATCH_LIKE_PROJECT_SERIALIZEPROJECT_H

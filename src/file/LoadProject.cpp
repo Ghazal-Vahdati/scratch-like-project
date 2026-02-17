@@ -1,21 +1,20 @@
 #include <bits/stdc++.h>
 #include "file/LoadProject.h"
+#include "file/SerializeProject.h"
 
 bool LoadProjectFromFile (ProjectState& project, const string& fileName)
 {
     ifstream in(fileName);
     if (!in.is_open()) return false;
 
-    string nameLine;
-    string flagLine;
-    if(!getline(in, nameLine)) return false;
-    if(!getline(in, flagLine)) return false;
+    string text = "";
+    string line;
 
-    project.projectName = nameLine;
-    if (flagLine=="true"||flagLine=="1")
-        project.hasUnsavedChanges = true;
-    else
-        project.hasUnsavedChanges = false;
+    while (getline(in, line))
+    {
+        text += line;
+        text += "\n";
+    }
 
-    return true;
+    return DeserializeProject(project, text);
 }
