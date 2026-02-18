@@ -80,6 +80,7 @@ const int VARIABLES=800;
 const int MAKE_VARIABLE=801;
 const int SET_VARIABLE=802;
 const int CHANGE_VARIABLE=803;
+const int MY_VARIABLE=804;
 
 
 struct myVariable{

@@ -5,10 +5,16 @@
 #include "engine.h"
 
 double evaluate(Block * myBlock, Sprite * mySprite){
-    if(myBlock== nullptr){
+    if(myBlock==nullptr){
         return 0;
     }
     switch(myBlock->id){
+        case MY_VARIABLE:
+            if(!mySprite->spriteVariables[myBlock->text1].isString){
+                return mySprite->spriteVariables[myBlock->text1].numValue;
+            } else{
+                return 0;
+            }
         case PLUS:
             return op_plus(myBlock, mySprite);
         case MINUS:
@@ -36,58 +42,157 @@ double evaluate(Block * myBlock, Sprite * mySprite){
 
 
 double op_plus(Block * myBlock, Sprite * mySprite){
-    return evaluate(myBlock->arg1, mySprite)+evaluate(myBlock->arg2, mySprite);
+    double left, right;
+    if(myBlock->arg1!=nullptr){
+        left=evaluate(myBlock->arg1, mySprite);
+    } else{
+        left=myBlock->number1;
+    }
+    if(myBlock->arg2!=nullptr){
+        right=evaluate(myBlock->arg2, mySprite);
+    } else{
+        right=myBlock->number2;
+    }
+    return left+right;
 }
 
 
 double op_minus(Block * myBlock, Sprite * mySprite){
-    return evaluate(myBlock->arg1, mySprite)-evaluate(myBlock->arg2, mySprite);
+    double left, right;
+    if(myBlock->arg1!=nullptr){
+        left=evaluate(myBlock->arg1, mySprite);
+    } else{
+        left=myBlock->number1;
+    }
+    if(myBlock->arg2!=nullptr){
+        right=evaluate(myBlock->arg2, mySprite);
+    } else{
+        right=myBlock->number2;
+    }
+    return left-right;
 }
 
 
 double op_multiply(Block * myBlock, Sprite * mySprite) {
-    return evaluate(myBlock->arg1, mySprite)*evaluate(myBlock->arg2, mySprite);
+    double left, right;
+    if(myBlock->arg1!=nullptr){
+        left=evaluate(myBlock->arg1, mySprite);
+    } else{
+        left=myBlock->number1;
+    }
+    if(myBlock->arg2!=nullptr){
+        right=evaluate(myBlock->arg2, mySprite);
+    } else{
+        right=myBlock->number2;
+    }
+    return left*right;
 }
 
 
 double op_divide(Block * myBlock, Sprite * mySprite){
     //for now:
-    return evaluate(myBlock->arg1, mySprite)/evaluate(myBlock->arg2, mySprite);
+    double left, right;
+    if(myBlock->arg1!=nullptr){
+        left=evaluate(myBlock->arg1, mySprite);
+    } else{
+        left=myBlock->number1;
+    }
+    if(myBlock->arg2!=nullptr){
+        right=evaluate(myBlock->arg2, mySprite);
+    } else{
+        right=myBlock->number2;
+    }
+    return left/right;
 }
 
 
 double op_greater_than(Block * myBlock, Sprite * mySprite){
-    return evaluate(myBlock->arg1, mySprite)>evaluate(myBlock->arg2, mySprite);
+    double left, right;
+    if(myBlock->arg1!=nullptr){
+        left=evaluate(myBlock->arg1, mySprite);
+    } else{
+        left=myBlock->number1;
+    }
+    if(myBlock->arg2!=nullptr){
+        right=evaluate(myBlock->arg2, mySprite);
+    } else{
+        right=myBlock->number2;
+    }
+    return left>right;
 }
 
 
 double op_smaller_than(Block * myBlock, Sprite * mySprite){
-    return evaluate(myBlock->arg1, mySprite)<evaluate(myBlock->arg2, mySprite);
+    double left, right;
+    if(myBlock->arg1!=nullptr){
+        left=evaluate(myBlock->arg1, mySprite);
+    } else{
+        left=myBlock->number1;
+    }
+    if(myBlock->arg2!=nullptr){
+        right=evaluate(myBlock->arg2, mySprite);
+    } else{
+        right=myBlock->number2;
+    }
+    return left<right;
 }
 
 
 double op_equals(Block * myBlock, Sprite * mySprite){
     //for now:
-    return evaluate(myBlock->arg1, mySprite)==evaluate(myBlock->arg2, mySprite);
+    double left, right;
+    if(myBlock->arg1!=nullptr){
+        left=evaluate(myBlock->arg1, mySprite);
+    } else{
+        left=myBlock->number1;
+    }
+    if(myBlock->arg2!=nullptr){
+        right=evaluate(myBlock->arg2, mySprite);
+    } else{
+        right=myBlock->number2;
+    }
+    return left==right;
 }
 
 
 double op_and(Block * myBlock, Sprite * mySprite){
-    bool left=(evaluate(myBlock->arg1, mySprite)!=0);
-    bool right=(evaluate(myBlock->arg2, mySprite)!=0);
-    double result=(left && right)?1.0:0.0;
-    return result;
+    double left, right;
+    if(myBlock->arg1!=nullptr){
+        left=evaluate(myBlock->arg1, mySprite);
+    } else{
+        left=myBlock->number1;
+    }
+    if(myBlock->arg2!=nullptr){
+        right=evaluate(myBlock->arg2, mySprite);
+    } else{
+        right=myBlock->number2;
+    }
+    return left&&right;
 }
 
 
 double op_or(Block * myBlock, Sprite * mySprite){
-    bool left=(evaluate(myBlock->arg1, mySprite)!=0);
-    bool right=(evaluate(myBlock->arg2, mySprite)!=0);
-    double result=(left || right)?1.0:0.0;
-    return result;
+    double left, right;
+    if(myBlock->arg1!=nullptr){
+        left=evaluate(myBlock->arg1, mySprite);
+    } else{
+        left=myBlock->number1;
+    }
+    if(myBlock->arg2!=nullptr){
+        right=evaluate(myBlock->arg2, mySprite);
+    } else{
+        right=myBlock->number2;
+    }
+    return left||right;
 }
 
 
 double op_not(Block * myBlock, Sprite * mySprite){
-    return (evaluate(myBlock->arg1, mySprite)==0.0)?1.0:0.0;
+    double left;
+    if(myBlock->arg1!=nullptr){
+        left=evaluate(myBlock->arg1, mySprite);
+    } else{
+        left=myBlock->number1;
+    }
+    return !left;
 }
