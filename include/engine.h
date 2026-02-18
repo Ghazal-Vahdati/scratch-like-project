@@ -27,6 +27,9 @@ void executeSound(Block * myBlock, Sprite * mySprite);
 
 
 void executeEvents(Block * myBlock, Sprite * mySprite);
+void whenFlagClicked(Block * myBlock, Sprite * mySprite);
+void whenKeyClicked(Block * myBlock, Sprite * mySprite);
+void whenSpriteClicked(Block * myBlock, Sprite * mySprite);
 
 
 void executeControl(Block * myBlock, Sprite * mySprite);
