@@ -27,8 +27,7 @@ void executeMotion(Block * myBlock, Sprite * mySprite){
 void moveSteps(Block * myBlock, Sprite * mySprite){
     double step=10.0;
     if(myBlock->arg1!=nullptr){
-        //for now:
-        step=myBlock->arg1->number1;
+        step=evaluate(myBlock->arg1, mySprite);
     } else if(myBlock->number1!=-0.01){
         step=myBlock->number1;
     }
@@ -40,8 +39,7 @@ void moveSteps(Block * myBlock, Sprite * mySprite){
 void turnRight(Block * myBlock, Sprite * mySprite){
     double angle=15.0;
     if(myBlock->arg1!=nullptr){
-        //for now:
-        angle=myBlock->arg1->number1;
+        angle=evaluate(myBlock->arg1, mySprite);;
     } else if(myBlock->number1!=-0.01){
         angle=myBlock->number1;
     }
@@ -53,8 +51,7 @@ void turnRight(Block * myBlock, Sprite * mySprite){
 void turnLeft(Block * myBlock, Sprite * mySprite){
     double angle=15.0;
     if(myBlock->arg1!=nullptr){
-        //for now:
-        angle=myBlock->arg1->number1;
+        angle=evaluate(myBlock->arg1, mySprite);;
     } else if(myBlock->number1!=-0.01){
         angle=myBlock->number1;
     }
@@ -66,8 +63,7 @@ void turnLeft(Block * myBlock, Sprite * mySprite){
 void goTo(Block * myBlock, Sprite * mySprite){
     double position_x=20, position_y=20;
     if(myBlock->arg1!=nullptr){
-        //for now:
-        position_x=myBlock->arg1->number1;
+        position_x=evaluate(myBlock->arg1, mySprite);
     } else if(myBlock->number1!=-0.01){
         position_x=myBlock->number1;
     }
@@ -75,7 +71,7 @@ void goTo(Block * myBlock, Sprite * mySprite){
 
     if(myBlock->arg2!=nullptr){
         //for now:
-        position_y=myBlock->arg2->number1;
+        position_y=evaluate(myBlock->arg2, mySprite);
     } else if(myBlock->number2!=-0.01){
         position_y=myBlock->number2;
     }
