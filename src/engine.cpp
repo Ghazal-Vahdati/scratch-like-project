@@ -45,9 +45,6 @@ void executeLooks(Block * firstBlock, Sprite * mySprite){
 void executeSound(Block * firstBlock, Sprite * mySprite){
 
 }
-void executeControl(Block * firstBlock, Sprite * mySprite){
-
-}
 void executeSensing(Block * firstBlock, Sprite * mySprite){
 
 }

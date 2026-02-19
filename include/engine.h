@@ -33,6 +33,14 @@ void whenSpriteClicked(Block * myBlock, Sprite * mySprite);
 
 
 void executeControl(Block * myBlock, Sprite * mySprite);
+void wait(Block * myBlock, Sprite * mySprite);
+void repeat(Block * myBlock, Sprite * mySprite);
+void forever(Block * myBlock, Sprite * mySprite);
+void if_then(Block * myBlock, Sprite * mySprite);
+void if_then_else(Block * myBlock, Sprite * mySprite);
+void wait_until(Block * myBlock, Sprite * mySprite);
+void repeat_until(Block * myBlock, Sprite * mySprite);
+void stop_all(Block * myBlock, Sprite * mySprite);
 
 
 void executeSensing(Block * myBlock, Sprite * mySprite);

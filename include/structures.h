@@ -109,6 +109,7 @@ struct Block{
     int beginIndex, EndIndex;
     struct Block * next;
     struct Block * substack;
+    struct Block * substack2;
 };
 
 
