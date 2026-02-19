@@ -1,0 +1,8 @@
+//
+// Created by pc on 2/19/2026.
+//
+
+#ifndef SCRATCH_LIKE_PROJECT_TIMER_H
+#define SCRATCH_LIKE_PROJECT_TIMER_H
+
+#endif //SCRATCH_LIKE_PROJECT_TIMER_H
