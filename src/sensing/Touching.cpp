@@ -12,7 +12,7 @@ static bool get_surface_rgb (SDL_Surface* surface, int x, int y, Uint8& r, Uint8
             return false;
     }
 
-    int bpp = surface->format->BitsPerPixel;
+    int bpp = surface->format->BytesPerPixel;
     Uint8* p = (Uint8*) surface->pixels + y*surface->pitch + x*bpp;
 
     Uint32 pixel = 0;
@@ -69,7 +69,7 @@ bool touching_edge (const SpriteState& sprite, const Rect2D& stageRect)
 
     const Rect2D& r = sprite.rect;
 
-    return ((r.x < stageRect.x)||(r.y < stageRect.y)||(r.x+r.w < stageRect.x+stageRect.w)||(r.y+r.h < stageRect.y+stageRect.h));
+    return ((r.x < stageRect.x)||(r.y < stageRect.y)||(r.x+r.w > stageRect.x+stageRect.w)||(r.y+r.h > stageRect.y+stageRect.h));
 
 }
 

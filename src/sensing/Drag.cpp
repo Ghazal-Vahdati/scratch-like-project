@@ -2,7 +2,7 @@
 
 static bool point_in_rect (int px, int py, const Rect2D& r)
 {
-    return (px>=r.x && px<r.x+r.w && py>=r.y && py<r.y+r.h)
+    return (px>=r.x && px<r.x+r.w && py>=r.y && py<r.y+r.h);
 }
 
 void drag_init (DragState& drag)
