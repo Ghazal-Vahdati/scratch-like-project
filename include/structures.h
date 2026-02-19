@@ -28,6 +28,17 @@ const int SAY_TEXT=201;
 const int SAY_TEXT_FOR_N_SECONDS=202;
 const int THINK_TEXT=203;
 const int THINK_TEXT_FOR_N_SECONDS=204;
+const int SWITCH_COSTUME=205;
+const int NEXT_COSTUME=206;
+const int SWITCH_BACKDROP=207;
+const int NEXT_BACKDROP=208;
+const int CHANGE_SIZE=209;
+const int SET_SIZE=210;
+const int CHANGE_COLOR_EFFECT=211;
+const int SET_COLOR_EFFECT=212;
+const int CLEAR_GRAPHIC_EFFECTS=213;
+const int SHOW=214;
+const int HIDE=215;
 
 const int SOUND=300;
 const int START_SOUND=301;
@@ -116,10 +127,16 @@ struct Block{
 struct Sprite{
     int id;
     string name;
+    int costume;
+    int numberOfCostumes;
+    int backdrop;
+    int numberOfBackdrops;
+
     double x, y;
     double direction;
     double size;
-    bool isVisible;
+
+    bool isVisible=true;
     map <string, myVariable> spriteVariables;
     struct Block * firstBlock;
 };

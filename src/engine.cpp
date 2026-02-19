@@ -39,9 +39,6 @@ void executeBlocks(Block * firstBlock, Sprite * mySprite)
 }
 
 
-void executeLooks(Block * firstBlock, Sprite * mySprite){
-
-}
 void executeSound(Block * firstBlock, Sprite * mySprite){
 
 }

@@ -21,6 +21,21 @@ void goTo(Block * myBlock, Sprite * mySprite);
 
 
 void executeLooks(Block * myBlock, Sprite * mySprite);
+void say(Block * myBlock, Sprite * mySprite);
+void sayForTime(Block * myBlock, Sprite * mySprite);
+void think(Block * myBlock, Sprite * mySprite);
+void thinkForTime(Block * myBlock, Sprite * mySprite);
+void switchCostume(Block * myBlock, Sprite * mySprite);
+void nextCostume(Block * myBlock, Sprite * mySprite);
+void switchBackdrop(Block * myBlock, Sprite * mySprite);
+void nextBackdrop(Block * myBlock, Sprite * mySprite);
+void changeSize(Block * myBlock, Sprite * mySprite);
+void setSize(Block * myBlock, Sprite * mySprite);
+void changeColorEffect(Block * myBlock, Sprite * mySprite);
+void setColorEffect(Block * myBlock, Sprite * mySprite);
+void clearGraphicEffects(Block * myBlock, Sprite * mySprite);
+void show(Block * myBlock, Sprite * mySprite);
+void hide(Block * myBlock, Sprite * mySprite);
 
 
 void executeSound(Block * myBlock, Sprite * mySprite);
