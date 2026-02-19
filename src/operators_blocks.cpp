@@ -2,6 +2,8 @@
 // Created by ofogh on 2/16/2026.
 //
 
+
+#include<cmath>
 #include "engine.h"
 
 double evaluate(Block * myBlock, Sprite * mySprite){
@@ -151,7 +153,7 @@ double op_equals(Block * myBlock, Sprite * mySprite){
     } else{
         right=myBlock->number2;
     }
-    return left==right;
+    return (abs(left-right)<0.00001?1:0);
 }
 
 
