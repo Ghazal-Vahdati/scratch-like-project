@@ -12,8 +12,8 @@ struct TimerState {
     Uint32 startTicks;
 };
 
-void timer_init(TimerState& t);
-void timer_reset(TimerState& t);
-double timer_seconds(const TimerState& t);
+void timer_init (TimerState& t);
+void timer_reset (TimerState& t);
+double timer_seconds (const TimerState& t);
 
 #endif //SCRATCH_LIKE_PROJECT_TIMER_H
