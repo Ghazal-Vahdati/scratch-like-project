@@ -1,3 +1,15 @@
-//
-// Created by pc on 2/19/2026.
-//
+#include "sensing/Timer.h"
+
+void timer_init (TimerState& t)
+{
+    t.startTicks = SDL_GetTicks();
+}
+void timer_reset (TimerState& t)
+{
+    t.startTicks = SDL_GetTicks();
+}
+double timer_seconds (const TimerState& t)
+{
+    Uint32 now = SDL_GetTicks();
+    return (now - t.startTicks)/1000.0;
+}

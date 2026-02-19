@@ -5,20 +5,21 @@ set(CMAKE_CXX_STANDARD 17)
 
 add_executable(scratch-like-project
         src/main.cpp
-        include/sensing/timer.h
-        include/sensing/drag.h
-        include/sensing/input.h
-        include/sensing/AskAnswer.h
-        include/sensing/distance.h
-        include/sensing/touching.h
         include/model/SpriteState.h
-        src/sensing/timer.cpp
-        src/sensing/input.cpp
-        src/sensing/touching.cpp
-        src/sensing/AskAnswer.cpp
-        src/sensing/drag.cpp
-        src/sensing/distance.cpp
         src/model/SpriteState.cpp
+        include/sensing/Input.h
+        src/sensing/Input.cpp
+        include/sensing/Timer.h
+        src/sensing/Timer.cpp
+        include/sensing/Distance.h
+        src/sensing/Distance.cpp
+        include/sensing/Touching.h
+        src/sensing/Touching.cpp
+        include/sensing/Drag.h
+        src/sensing/Drag.cpp
+        include/sensing/AskAnswer.h
+        src/sensing/AskAnswer.cpp
+
 )
 target_include_directories(scratch-like-project PRIVATE "include")
 
