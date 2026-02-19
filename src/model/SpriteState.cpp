@@ -1,6 +1,6 @@
 #include "model/SpriteState.h"
 
-SDL_Rect ToSDLRect(const Rect2D& r)
+SDL_Rect ToSDLRect (const Rect2D& r)
 {
     SDL_Rect out;
     out.x = r.x;
