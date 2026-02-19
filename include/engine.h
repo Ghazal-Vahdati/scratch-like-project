@@ -61,6 +61,7 @@ void stop_all(Block * myBlock, Sprite * mySprite);
 void executeSensing(Block * myBlock, Sprite * mySprite);
 
 
+
 double evaluate(Block * myBlock, Sprite * mySprite);
 double op_plus(Block * myBlock, Sprite * mySprite);
 double op_minus(Block * myBlock, Sprite * mySprite);

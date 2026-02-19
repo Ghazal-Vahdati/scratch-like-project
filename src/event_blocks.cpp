@@ -24,18 +24,18 @@ void executeEvents(Block * myBlock, Sprite * mySprite){
 
 void whenFlagClicked(Block * myBlock, Sprite * mySprite){
     //for now:
-    cout << "green flag was clicked" << endl;
+    cout << "green flag was clicked!" << endl;
 }
 
 
 void whenKeyClicked(Block * myBlock, Sprite * mySprite){
     string key=myBlock->text1;
     //for now:
-    cout << key << "key was pressed" << endl;
+    cout << key << "key was pressed!" << endl;
 }
 
 
 void whenSpriteClicked(Block * myBlock, Sprite * mySprite){
     //for now:
-    cout << "the sprite was clicked" << endl;
+    cout << "the sprite was clicked!" << endl;
 }

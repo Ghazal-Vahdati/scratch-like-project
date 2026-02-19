@@ -35,7 +35,6 @@ void executeControl(Block * myBlock, Sprite * mySprite){
             stop_all(myBlock, mySprite);
             break;
     }
-
 }
 
 

@@ -61,9 +61,11 @@ void executeLooks(Block * myBlock, Sprite * mySprite){
 
 void say(Block * myBlock, Sprite * mySprite){
     string text="Hello!";
+
     if(!myBlock->text1.empty()){
         text=myBlock->text1;
     }
+
     //for now:
     cout << text << endl;
 }
@@ -91,9 +93,11 @@ void sayForTime(Block * myBlock, Sprite * mySprite){
 
 void think(Block * myBlock, Sprite * mySprite){
     string text="Hmm...";
+
     if(!myBlock->text1.empty()){
         text=myBlock->text1;
     }
+
     //for now:
     cout << text << endl;
 }

@@ -11,6 +11,7 @@
 #include <map>
 using namespace std;
 
+
 const int MOTION=100;
 const int MOVE_N_STEPS=101;
 const int MOVE_TURN_RIGHT=102;
@@ -117,7 +118,6 @@ struct Block{
     struct Block *arg1;
     struct Block *arg2;
 
-    int beginIndex, EndIndex;
     struct Block * next;
     struct Block * substack;
     struct Block * substack2;

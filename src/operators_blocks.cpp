@@ -6,6 +6,7 @@
 #include<cmath>
 #include "engine.h"
 
+
 double evaluate(Block * myBlock, Sprite * mySprite){
     if(myBlock==nullptr){
         return 0;
