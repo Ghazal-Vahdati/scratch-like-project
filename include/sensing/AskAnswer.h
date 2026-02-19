@@ -1,6 +1,3 @@
-//
-// Created by pc on 2/19/2026.
-//
 
 #ifndef SCRATCH_LIKE_PROJECT_ASKANSWER_H
 #define SCRATCH_LIKE_PROJECT_ASKANSWER_H
