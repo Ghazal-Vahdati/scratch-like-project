@@ -1,25 +1,25 @@
-#include "sensing/input.h"
+#include "sensing/Input.h"
 
-void input_init(InputState& st)
+void input_init (InputState& st)
 {
     st.mouseX = 0;
     st.mouseY = 0;
     st.mouseLeftDown = false;
 
-    for (int i = 0; i < SDL_NUM_SCANCODES; i++)
-        st.keys[i] = false;
+    for (int i=0; i<SDL_NUM_SCANCODES; i++)
+        st.keys[i]= false;
 }
 
-void input_update(InputState& st, const SDL_Event& e)
+void input_update (InputState& st, const SDL_Event& e)
 {
     if (e.type == SDL_KEYDOWN)
     {
         if (!e.key.repeat)
-            st.keys[e.key.keysym.scancode] = true;
+            st.keys [e.key.keysym.scancode] = true;
     }
     else if (e.type == SDL_KEYUP)
     {
-        st.keys[e.key.keysym.scancode] = false;
+        st.keys [e.key.keysym.scancode] = false;
     }
     else if (e.type == SDL_MOUSEMOTION)
     {
@@ -38,22 +38,22 @@ void input_update(InputState& st, const SDL_Event& e)
     }
 }
 
-bool key_pressed(const InputState& st, SDL_Scancode sc)
+bool key_pressed (const InputState& st, SDL_Scancode sc)
 {
     return st.keys[sc];
 }
 
-int mouse_x(const InputState& st)
+int mouse_x (const InputState& st)
 {
     return st.mouseX;
 }
 
-int mouse_y(const InputState& st)
+int mouse_y (const InputState& st)
 {
     return st.mouseY;
 }
 
-bool mouse_left_down(const InputState& st)
+bool mouse_left_down (const InputState& st)
 {
     return st.mouseLeftDown;
 }
