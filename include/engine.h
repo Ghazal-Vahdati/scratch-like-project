@@ -68,18 +68,24 @@ void stop_all(Block * myBlock, Sprite * mySprite);
 void executeSensing(Block * myBlock, Sprite * mySprite);
 
 
-
 double evaluate(Block * myBlock, Sprite * mySprite);
 double op_plus(Block * myBlock, Sprite * mySprite);
 double op_minus(Block * myBlock, Sprite * mySprite);
 double op_multiply(Block * myBlock, Sprite * mySprite);
 double op_divide(Block * myBlock, Sprite * mySprite);
-double op_greater_than(Block * myBlock, Sprite * mySprite);
-double op_smaller_than(Block * myBlock, Sprite * mySprite);
+double op_greaterThan(Block * myBlock, Sprite * mySprite);
+double op_smallerThan(Block * myBlock, Sprite * mySprite);
 double op_equals(Block * myBlock, Sprite * mySprite);
 double op_and(Block * myBlock, Sprite * mySprite);
 double op_or(Block * myBlock, Sprite * mySprite);
 double op_not(Block * myBlock, Sprite * mySprite);
+double op_absolute(Block * myBlock, Sprite * mySprite);
+double op_squareRoot(Block * myBlock, Sprite * mySprite);
+double op_floorValue(Block * myBlock, Sprite * mySprite);
+double op_ceilValue(Block * myBlock, Sprite * mySprite);
+double op_sine(Block * myBlock, Sprite * mySprite);
+double op_cosine(Block * myBlock, Sprite * mySprite);
+double op_remainder(Block * myBlock, Sprite * mySprite);
 
 
 void executeVariables(Block * myBlock, Sprite * mySprite);

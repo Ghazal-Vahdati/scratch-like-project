@@ -89,6 +89,14 @@ const int NOT=710;
 const int LENGTH_OF=711;
 const int LETTER_N_OF=712;
 const int JOIN=713;
+const int ABSOLUTE=714;
+const int SQUARE_ROOT=715;
+const int FLOOR_VALUE=716;
+const int CEIL_VALUE=717;
+const int SINE=718;
+const int COSINE=719;
+const int REMAINDER=720;
+
 
 const int VARIABLES=800;
 const int MAKE_VARIABLE=801;

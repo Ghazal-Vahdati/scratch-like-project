@@ -3,7 +3,7 @@
 //
 
 
-#include<cmath>
+#include <cmath>
 #include "engine.h"
 
 
@@ -27,9 +27,9 @@ double evaluate(Block * myBlock, Sprite * mySprite){
         case DIVIDE:
             return op_divide(myBlock, mySprite);
         case GREATER_THAN:
-            return op_greater_than(myBlock, mySprite);
+            return op_greaterThan(myBlock, mySprite);
         case SMALLER_THAN:
-            return op_smaller_than(myBlock, mySprite);
+            return op_smallerThan(myBlock, mySprite);
         case EQUALS:
             return op_equals(myBlock, mySprite);
         case AND:
@@ -38,6 +38,20 @@ double evaluate(Block * myBlock, Sprite * mySprite){
             return op_or(myBlock, mySprite);
         case NOT:
             return op_not(myBlock, mySprite);
+        case ABSOLUTE:
+            return op_absolute(myBlock, mySprite);
+        case SQUARE_ROOT:
+            return op_squareRoot(myBlock, mySprite);
+        case FLOOR_VALUE:
+            return op_floorValue(myBlock, mySprite);
+        case CEIL_VALUE:
+            return op_ceilValue(myBlock, mySprite);
+        case SINE:
+            return op_sine(myBlock, mySprite);
+        case COSINE:
+            return op_cosine(myBlock, mySprite);
+        case REMAINDER:
+            return op_remainder(myBlock, mySprite);
         default:
             return myBlock->number1;
     }
@@ -109,7 +123,7 @@ double op_divide(Block * myBlock, Sprite * mySprite){
 }
 
 
-double op_greater_than(Block * myBlock, Sprite * mySprite){
+double op_greaterThan(Block * myBlock, Sprite * mySprite){
     double left, right;
     if(myBlock->arg1!=nullptr){
         left=evaluate(myBlock->arg1, mySprite);
@@ -121,11 +135,11 @@ double op_greater_than(Block * myBlock, Sprite * mySprite){
     } else{
         right=myBlock->number2;
     }
-    return left>right;
+    return ((left>right)?1:0);
 }
 
 
-double op_smaller_than(Block * myBlock, Sprite * mySprite){
+double op_smallerThan(Block * myBlock, Sprite * mySprite){
     double left, right;
     if(myBlock->arg1!=nullptr){
         left=evaluate(myBlock->arg1, mySprite);
@@ -137,7 +151,7 @@ double op_smaller_than(Block * myBlock, Sprite * mySprite){
     } else{
         right=myBlock->number2;
     }
-    return left<right;
+    return ((left<right)?1:0);
 }
 
 
@@ -170,7 +184,7 @@ double op_and(Block * myBlock, Sprite * mySprite){
     } else{
         right=myBlock->number2;
     }
-    return left&&right;
+    return (bool(left)&&bool(right)?1:0);
 }
 
 
@@ -186,16 +200,102 @@ double op_or(Block * myBlock, Sprite * mySprite){
     } else{
         right=myBlock->number2;
     }
-    return left||right;
+    return (bool(left)||bool(right)?1:0);
 }
 
 
 double op_not(Block * myBlock, Sprite * mySprite){
-    double left;
+    double value;
+    if(myBlock->arg1!=nullptr){
+        value=evaluate(myBlock->arg1, mySprite);
+    } else{
+        value=myBlock->number1;
+    }
+    return !(bool(value));
+}
+
+
+double op_absolute(Block * myBlock, Sprite * mySprite){
+    double value;
+    if(myBlock->arg1!=nullptr){
+        value=evaluate(myBlock->arg1, mySprite);
+    } else{
+        value=myBlock->number1;
+    }
+    return abs(value);
+}
+
+
+double op_squareRoot(Block * myBlock, Sprite * mySprite){
+    double value;
+    if(myBlock->arg1!=nullptr){
+        value=evaluate(myBlock->arg1, mySprite);
+    } else{
+        value=myBlock->number1;
+    }
+    return sqrt(value);
+}
+
+
+double op_floorValue(Block * myBlock, Sprite * mySprite){
+    double value;
+    if(myBlock->arg1!=nullptr){
+        value=evaluate(myBlock->arg1, mySprite);
+    } else{
+        value=myBlock->number1;
+    }
+    return floor(value);
+}
+
+
+double op_ceilValue(Block * myBlock, Sprite * mySprite){
+    double value;
+    if(myBlock->arg1!=nullptr){
+        value=evaluate(myBlock->arg1, mySprite);
+    } else{
+        value=myBlock->number1;
+    }
+    return ceil(value);
+}
+
+
+double op_sine(Block * myBlock, Sprite * mySprite){
+    double value;
+    if(myBlock->arg1!=nullptr){
+        value=evaluate(myBlock->arg1, mySprite);
+    } else{
+        value=myBlock->number1;
+    }
+    return sin(value*M_PI/180);
+}
+
+
+double op_cosine(Block * myBlock, Sprite * mySprite){
+    double value;
+    if(myBlock->arg1!=nullptr){
+        value=evaluate(myBlock->arg1, mySprite);
+    } else{
+        value=myBlock->number1;
+    }
+    return cos(value*M_PI/180);
+}
+
+
+double op_remainder(Block * myBlock, Sprite * mySprite){
+    double left, right;
     if(myBlock->arg1!=nullptr){
         left=evaluate(myBlock->arg1, mySprite);
     } else{
         left=myBlock->number1;
     }
-    return !left;
+    if(myBlock->arg2!=nullptr){
+        right=evaluate(myBlock->arg2, mySprite);
+    } else{
+        right=myBlock->number2;
+    }
+    if(right==0){
+        return 0;
+    } else{
+        return int(left)%int(right);
+    }
 }
