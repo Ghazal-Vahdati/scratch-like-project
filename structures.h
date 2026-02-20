@@ -1,0 +1,111 @@
+//
+// Created by ofogh on 2/16/2026.
+//
+
+#ifndef SCRATCH_LIKE_PROJECT_STRUCTURES_H
+#define SCRATCH_LIKE_PROJECT_STRUCTURES_H
+
+
+#include <iostream>
+using namespace std;
+
+const int MOTION=100;
+const int MOVE_N_STEPS=101;
+const int MOVE_TURN_RIGHT=102;
+const int MOVE_TURN_LEFT=103;
+const int MOVE_GO_TO=104;
+const int CHANGE_X=105;
+const int CHANGE_Y=106;
+const int POINT_IN_DIRECTION=107;
+const int GO_TO_RANDOM_POSITION=108;
+const int GO_TO_MOUSE_POSITION=109;
+const int CLAMP_TO_SCREEN=110;
+
+const int LOOKS=200;
+const int SAY_TEXT=201;
+const int SAY_TEXT_FOR_N_SECONDS=202;
+const int THINK_TEXT=203;
+const int THINK_TEXT_FOR_N_SECONDS=204;
+
+const int SOUND=300;
+const int START_SOUND=301;
+const int PLAY_SOUND_UNTIL_DONE=302;
+const int CLEAR_SOUND_EFFECT=303;
+const int CHANGE_VOLUME_BY=304;
+const int SET_VOLUME=305;
+
+const int EVENTS=400;
+const int WHEN_FLAG_CLICKED=401;
+const int WHEN_KEY_CLICKED=402;
+const int WHEN_SPRITE_CLICKED=403;
+const int BROADCAST=404;
+
+const int CONTROL=500;
+const int WAIT=501;
+const int REPEAT=502;
+const int FOREVER=503;
+const int IF_THEN=504;
+const int IF_THEN_ELSE=505;
+const int WAIT_UNTIL=506;
+const int REPEAT_UNTIL=507;
+const int STOP_ALL=508;
+
+const int SENSING=600;
+const int TOUCHING_MOUSE_POINTER=601;
+const int TOUCHING_EDGE=602;
+const int TOUCHING_SPRITE=603;
+const int TOUCHING_COLOR=604;
+const int COLOR_TOUCHING_COLOR=605;
+const int DISTANCE_TO_MOUSE_POINTER=606;
+const int DISTANCE_TO_SPRITE=607;
+
+const int OPERATORS=700;
+const int PLUS=701;
+const int MINUS=702;
+const int MULTIPLY=703;
+const int DIVIDE=704;
+const int GREATER_THAN=705;
+const int SMALLER_THAN=706;
+const int EQUALS=707;
+const int AND=708;
+const int OR=709;
+const int NOT=710;
+const int LENGTH_OF=711;
+const int LETTER_N_OF=712;
+const int JOIN=713;
+
+const int VARIABLES=800;
+const int MAKE_VARIABLE_INT=801;
+const int MAKE_VARIABLE_STRING=802;
+const int SET_VARIABLE=803;
+const int CHANGE_VARIABLE=804;
+
+
+struct Block{
+    int id;
+    int category;
+
+    //parameters:
+    double number1, number2;
+    string text1, text2;
+
+    struct Block *arg1;
+    struct Block *arg2;
+
+    int beginIndex, EndIndex;
+    struct Block * next;
+    struct Block * substack;
+};
+
+
+    struct Sprite{
+        int id;
+        string name;
+        double x, y;
+        double direction;
+        double size;
+        bool isVisible;
+        struct Block * firstBlock;
+    };
+
+#endif //SCRATCH_LIKE_PROJECT_STRUCTURES_H
