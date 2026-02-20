@@ -5,4 +5,11 @@ set(CMAKE_CXX_STANDARD 17)
 
 add_executable(scratch-like-project
         src/main.cpp
+        include/Setting_Panel.h
+        src/Setting_Panel.cpp
 )
+
+
+target_include_directories(scratch-like-project PRIVATE "include")
+
+target_link_libraries(${PROJECT_NAME} -lmingw32 -lSDL2main -lSDL2 -lSDL2_image -lSDL2_ttf -lSDL2_mixer)
