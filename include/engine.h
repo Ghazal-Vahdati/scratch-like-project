@@ -18,6 +18,13 @@ void moveSteps(Block * myBlock, Sprite * mySprite);
 void turnRight(Block * myBlock, Sprite * mySprite);
 void turnLeft(Block * myBlock, Sprite * mySprite);
 void goTo(Block * myBlock, Sprite * mySprite);
+void changeX(Block * myBlock, Sprite * mySprite);
+void setX(Block * myBlock, Sprite * mySprite);
+void changeY(Block * myBlock, Sprite * mySprite);
+void setY(Block * myBlock, Sprite * mySprite);
+void pointInDirection(Block * myBlock, Sprite * mySprite);
+void goToRandomPosition(Block * myBlock, Sprite * mySprite);
+void goToMousePosition(Block * myBlock, Sprite * mySprite);
 
 
 void executeLooks(Block * myBlock, Sprite * mySprite);
