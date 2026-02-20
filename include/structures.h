@@ -125,12 +125,12 @@ struct Block{
     double number1, number2;
     string text1, text2;
 
-    struct Block *arg1;
-    struct Block *arg2;
+    struct Block *arg1=nullptr;
+    struct Block *arg2=nullptr;
 
-    struct Block * next;
-    struct Block * substack;
-    struct Block * substack2;
+    struct Block * next=nullptr;
+    struct Block * substack=nullptr;
+    struct Block * substack2=nullptr;
 };
 
 
