@@ -18,6 +18,8 @@ add_executable(scratch-like-project
         src/file/DeleteProject.cpp
         include/file/SerializeProject.h
         src/file/SerializeProject.cpp
+        include/file/FileMenu.h
+        src/file/FileMenu.cpp
 )
 
 
