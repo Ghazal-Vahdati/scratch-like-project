@@ -1,7 +1,7 @@
 #include "file/SaveProject.h"
 #include "file/SerializeProject.h"
 
-bool SaveProjectToFile (ProjectState project, string fileName)
+bool SaveProjectToFile (ProjectState& project, string fileName)
 {
     ofstream out(fileName);
     if (!out.is_open()) return false;
@@ -9,5 +9,6 @@ bool SaveProjectToFile (ProjectState project, string fileName)
     string text = SerializeProject(project);
     out<<text;
 
+    project.hasUnsavedChanges = false;
     return true;
 }

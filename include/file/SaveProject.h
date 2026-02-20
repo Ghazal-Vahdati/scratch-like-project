@@ -8,6 +8,6 @@
 #include <bits/stdc++.h>
 #include "model/ProjectState.h"
 
-bool SaveProjectToFile (ProjectState project, string fileName);
+bool SaveProjectToFile (ProjectState& project, string fileName);
 
 #endif //SCRATCH_LIKE_PROJECT_SAVEPROJECT_H
