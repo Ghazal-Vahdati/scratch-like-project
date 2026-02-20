@@ -6,6 +6,7 @@
 #define UI_H
 
 #include <SDL2/SDL.h>
+#include <SDL2/SDL_image.h>
 #include <string>
 #include <vector>
 #include "structures.h"
@@ -32,7 +33,8 @@ public:
     void updateLayout(int width, int height);
     void render(SDL_Renderer* renderer);
     void handleClick(int mouseX, int mouseY);
-    void handleScroll(int direction);
+    void loadSprite(SDL_Renderer* renderer, const std::string& imagePath);
+    void moveSprite(int dx, int dy);
 
     const std::vector<CodeItem>& getSequence() const;
     std::vector<Block> getBlocksForExecution() const;
@@ -41,6 +43,13 @@ private:
     TTF_Font* fontNormal;  // Normal font (16pt)
     TTF_Font* fontSmall;   // Small font (12pt) for long text
     TTF_Font* fontLarge;   // Large font (20pt) for titles
+
+    SDL_Texture* spriteTexture;
+    SDL_Rect spriteRect;
+    SDL_Rect spriteSrcRect;
+    int spriteWidth;
+    int spriteHeight;
+    bool spriteLoaded;
 
     void drawText(SDL_Renderer* renderer,
                   const std::string& text,

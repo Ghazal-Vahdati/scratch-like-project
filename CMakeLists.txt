@@ -27,4 +27,5 @@ target_link_libraries(scratch_take3
         SDL2main
         SDL2
         SDL2_ttf
+        SDL2_image
 )

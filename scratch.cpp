@@ -1,4 +1,5 @@
 #include <SDL2/SDL.h>
+#include <SDL2/SDL_image.h>
 #include "ui.h"
 
 // DO NOT include SDL_ttf.h here!
@@ -9,6 +10,12 @@ const int WINDOW_HEIGHT = 700;
 int main(int argc, char* argv[])
 {
     SDL_Init(SDL_INIT_VIDEO);
+
+    int imgFlags = IMG_INIT_PNG | IMG_INIT_JPG;
+    if (!(IMG_Init(imgFlags) & imgFlags)) {
+        SDL_Log("Failed to initialize SDL_image: %s", IMG_GetError());
+        return 1;
+    }
 
     SDL_Window* window = SDL_CreateWindow(
             "Scratch UI",
@@ -23,6 +30,7 @@ int main(int argc, char* argv[])
             SDL_CreateRenderer(window, -1, SDL_RENDERER_ACCELERATED);
 
     UI ui(WINDOW_WIDTH, WINDOW_HEIGHT);
+    ui.loadSprite(renderer, "Scratch-Cat-Cool.png");
 
     bool running = true;
     SDL_Event event;
@@ -52,6 +60,7 @@ int main(int argc, char* argv[])
 
     SDL_DestroyRenderer(renderer);
     SDL_DestroyWindow(window);
+    IMG_Quit();
     SDL_Quit();
 
     return 0;

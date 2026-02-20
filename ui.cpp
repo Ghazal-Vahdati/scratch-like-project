@@ -8,11 +8,19 @@
 #include "structures.h"
 #include "blocks_common.h"
 #include <SDL2/SDL_ttf.h>
+#include <SDL2/SDL_image.h>
 
 UI::UI(int width, int height)
 {
-    activeCategory = "motion";
-    // Remove scrollOffset and maxScroll
+    activeCategory = "none";
+
+    // Initialize sprite members
+    spriteTexture = nullptr;
+    spriteLoaded = false;
+    spriteRect = {0, 0, 0, 0};
+    spriteSrcRect = {0, 0, 0, 0};
+    spriteWidth = 0;
+    spriteHeight = 0;
 
     // Initialize SDL_ttf
     if (TTF_Init() == -1) {
@@ -42,10 +50,65 @@ UI::UI(int width, int height)
 
 UI::~UI()
 {
+    if (spriteTexture) {
+        SDL_DestroyTexture(spriteTexture);
+    }
     if (fontNormal) TTF_CloseFont(fontNormal);
     if (fontSmall) TTF_CloseFont(fontSmall);
     if (fontLarge) TTF_CloseFont(fontLarge);
     TTF_Quit();
+}
+
+void UI::loadSprite(SDL_Renderer* renderer, const std::string& imagePath)
+{
+    // Clean up previous texture if exists
+    if (spriteTexture) {
+        SDL_DestroyTexture(spriteTexture);
+        spriteTexture = nullptr;
+    }
+
+    // Load the new sprite
+    spriteTexture = IMG_LoadTexture(renderer, imagePath.c_str());
+    if (spriteTexture) {
+        // Get sprite dimensions
+        SDL_QueryTexture(spriteTexture, NULL, NULL, &spriteWidth, &spriteHeight);
+
+        // Set source rectangle (whole image)
+        spriteSrcRect.x = 0;
+        spriteSrcRect.y = 0;
+        spriteSrcRect.w = spriteWidth;
+        spriteSrcRect.h = spriteHeight;
+
+        // Position in center of stage panel with 1.5x scale
+        float sizeOfSpriteRect = 0.25;
+        spriteRect.x = stagePanel.x + (stagePanel.w - spriteWidth * sizeOfSpriteRect) / 2;
+        spriteRect.y = stagePanel.y + (stagePanel.h - spriteHeight * sizeOfSpriteRect) / 2 - 80;
+        spriteRect.w = spriteWidth * sizeOfSpriteRect;
+        spriteRect.h = spriteHeight * sizeOfSpriteRect;
+
+        spriteLoaded = true;
+        std::cout << "Sprite loaded: " << imagePath << std::endl;
+    } else {
+        spriteLoaded = false;
+        std::cerr << "Failed to load sprite: " << imagePath << " - " << IMG_GetError() << std::endl;
+    }
+}
+
+
+void UI::moveSprite(int dx, int dy)
+{
+    if (spriteLoaded) {
+        spriteRect.x += dx;
+        spriteRect.y += dy;
+
+        // Keep sprite within stage panel bounds
+        if (spriteRect.x < stagePanel.x) spriteRect.x = stagePanel.x;
+        if (spriteRect.y < stagePanel.y) spriteRect.y = stagePanel.y;
+        if (spriteRect.x + spriteRect.w > stagePanel.x + stagePanel.w)
+            spriteRect.x = stagePanel.x + stagePanel.w - spriteRect.w;
+        if (spriteRect.y + spriteRect.h > stagePanel.y + stagePanel.h)
+            spriteRect.y = stagePanel.y + stagePanel.h - spriteRect.h;
+    }
 }
 
 bool UI::isLongText(const std::string& text)
@@ -209,6 +272,10 @@ void UI::render(SDL_Renderer* renderer)
 
     SDL_SetRenderDrawColor(renderer, 255, 255, 255, 255);
     SDL_RenderFillRect(renderer, &stagePanel);
+
+    if (spriteLoaded && spriteTexture) {
+        SDL_RenderCopy(renderer, spriteTexture, &spriteSrcRect, &spriteRect);
+    }
 
     SDL_SetRenderDrawColor(renderer, 180, 220, 255, 255);
     SDL_RenderFillRect(renderer, &codeBlocksArea);
