@@ -55,21 +55,20 @@ void changeVariable(Block * myBlock, Sprite * mySprite){
 
     if(myBlock->arg1!=nullptr){
         delta=evaluate(myBlock->arg1, mySprite);
-    } else {
+    } else{
         delta=myBlock->number1;
     }
 
     if(mySprite->spriteVariables.count(varName)){
-        if(!mySprite->spriteVariables.at(varName).isString){
-            mySprite->spriteVariables.at(varName).numValue+=delta;
+        myVariable& var=mySprite->spriteVariables.at(varName);
+
+        if(!var.isString){
+            var.numValue += delta;
+        } else{
+            var.isString=false;
+            var.numValue=delta;
         }
-        else{
-            mySprite->spriteVariables.at(varName).isString = false;
-            mySprite->spriteVariables.at(varName).numValue = delta;
-        }
-    }
-    else {
-        mySprite->spriteVariables[varName].isString=false;
+    } else{
         mySprite->spriteVariables[varName].numValue=delta;
     }
 }
