@@ -12,12 +12,18 @@ double evaluate(Block * myBlock, Sprite * mySprite){
         return 0;
     }
     switch(myBlock->id){
-        case MY_VARIABLE:
-            if(!mySprite->spriteVariables[myBlock->text1].isString){
-                return mySprite->spriteVariables[myBlock->text1].numValue;
+        case MY_VARIABLE:{
+            string varName=myBlock->text1;
+            if(mySprite->spriteVariables.count(varName)){
+                if(!mySprite->spriteVariables.at(varName).isString){
+                    return mySprite->spriteVariables.at(varName).numValue;
+                } else{
+                    return 0;
+                }
             } else{
                 return 0;
             }
+        }
         case PLUS:
             return op_plus(myBlock, mySprite);
         case MINUS:

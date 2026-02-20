@@ -52,12 +52,24 @@ void setVariable(Block * myBlock, Sprite * mySprite){
 void changeVariable(Block * myBlock, Sprite * mySprite){
     string varName=myBlock->text1;
     double delta=0;
+
     if(myBlock->arg1!=nullptr){
         delta=evaluate(myBlock->arg1, mySprite);
-    } else{
+    } else {
         delta=myBlock->number1;
     }
-    if(!(mySprite->spriteVariables[varName].isString)){
-        mySprite->spriteVariables[varName].numValue+=delta;
+
+    if(mySprite->spriteVariables.count(varName)){
+        if(!mySprite->spriteVariables.at(varName).isString){
+            mySprite->spriteVariables.at(varName).numValue+=delta;
+        }
+        else{
+            mySprite->spriteVariables.at(varName).isString = false;
+            mySprite->spriteVariables.at(varName).numValue = delta;
+        }
+    }
+    else {
+        mySprite->spriteVariables[varName].isString=false;
+        mySprite->spriteVariables[varName].numValue=delta;
     }
 }
