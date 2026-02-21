@@ -49,6 +49,8 @@ add_executable(scratch_take3
         model/ProjectState.h
         Setting_Panel.h
         Setting_Panel.cpp
+        VariablesPanel.h
+        VariablesPanel.cpp
 )
 
 target_link_libraries(scratch_take3

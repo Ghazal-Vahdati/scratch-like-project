@@ -11,6 +11,7 @@
 #include <vector>
 #include "structures.h"
 #include "Setting_Panel.h"
+#include "VariablesPanel.h"
 
 // Forward declaration of TTF_Font
 struct _TTF_Font;
@@ -51,6 +52,10 @@ public:
     void handleMouseUp();
     void handleTextInput(const char* text);
     void handleKeyDown(SDL_Keycode key);
+    void setSprite(Sprite* sprite) { currentSprite = sprite;}
+    SDL_Point stageToScreen(double stageX, double stageY) const;
+    SDL_Point screenToStage(int screenX, int screenY) const;
+    void setSpriteScreenPos(double stageX, double stageY);
 
     const std::vector<CodeItem>& getSequence() const;
     std::vector<Block> getBlocksForExecution() const;
@@ -64,7 +69,12 @@ public:
 
     SettingPanel* getSettingPanel() { return &settingPanel; }
 
+
 private:
+
+    VariablesPanel variablesPanel;
+    bool variablesPanelOpen;
+    SDL_Rect variablesButton;
     TTF_Font* fontNormal;  // Normal font (16pt)
     TTF_Font* fontSmall;   // Small font (12pt) for long text
     TTF_Font* fontLarge;   // Large font (20pt) for titles
@@ -97,6 +107,8 @@ private:
     bool settingPanelOpen = false;
     bool settingPanelInitialized = false;
     SDL_Rect settingsButton;
+    Sprite* currentSprite;
+
 
     // ── Inline sequence-block editing ──────────────────────────
     // Which block in the sequence is being edited (-1 = none)

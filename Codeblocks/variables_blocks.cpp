@@ -28,6 +28,10 @@ void executeVariables(Block * myBlock, Sprite * mySprite){
         case CHANGE_VARIABLE:
             changeVariable(myBlock, mySprite);
             break;
+        case MAKE_VARIABLE_INT:
+        case MAKE_VARIABLE_STRING:
+            makeVariable(myBlock, mySprite);
+            break;
     }
 }
 

@@ -5,6 +5,7 @@
 #include "engine.h"
 #include "model/ProjectState.h"
 #include "file/FileMenu.h"
+#include "Setting_Panel.h"
 
 const int WINDOW_WIDTH = 1000;
 const int WINDOW_HEIGHT = 700;
@@ -62,8 +63,8 @@ int main(int argc, char* argv[])
     Sprite gameSprite;
     gameSprite.id = 1;
     gameSprite.name = "Cat";
-    gameSprite.x = 200;
-    gameSprite.y = 200;
+    gameSprite.x = 0;
+    gameSprite.y = 0;
     gameSprite.direction = 0;
     gameSprite.size = 100;
     gameSprite.isVisible = true;
@@ -72,6 +73,7 @@ int main(int argc, char* argv[])
     ProjectState projectState;
     projectState.projectName = "MyProject";
     string savePath = "project.scratch";
+    ui.setSprite(&gameSprite);
 
     bool running = true;
     bool startPressed = false;
@@ -92,7 +94,7 @@ int main(int argc, char* argv[])
                 running = false;
 
             if (event.type == SDL_MOUSEBUTTONDOWN) {
-                ui.handleClick(event.button.x, event.button.y);
+                 ui.handleClick(event.button.x, event.button.y);
 
                 if (ui.wasResetClicked()) {
                     gameSprite.x = 200;
@@ -109,10 +111,22 @@ int main(int argc, char* argv[])
                 if (ui.wasStartClicked()) {
                     blocksToExecute = ui.getBlocksForExecution();
                     currentBlockIndex = 0;
+                    isExecuting = !blocksToExecute.empty();
+                    ui.resetStartClicked();
                     if (!blocksToExecute.empty()) {
                         isExecuting = true;
                     }
-                    ui.resetStartClicked();
+                    if (ui.wasResetClicked()) {
+                        gameSprite.x = 0;
+                        gameSprite.y = 0;
+                        gameSprite.direction = 0;
+                        gameSprite.size = 100;
+                        gameSprite.isVisible = true;
+                        ui.resetSpritePosition();
+                        ui.setSpriteVisible(true);
+                        ui.setSpriteSize(100);
+                        ui.resetResetClicked();
+                    }
                 }
             }
 
@@ -122,13 +136,13 @@ int main(int argc, char* argv[])
 
             if (event.type == SDL_MOUSEBUTTONUP) {
                 ui.handleMouseUp();
-                // If the sprite was dragged, sync its screen position back to gameSprite coords
-                SDL_Rect stageRect = ui.getStagePanel();
-                SDL_Rect sr = ui.getSpriteRect();
-                gameSprite.x = sr.x - stageRect.x;
-                gameSprite.y = sr.y - stageRect.y;
-            }
 
+                SDL_Rect spriteRect = ui.getSpriteRect();
+                SDL_Point stagePos = ui.screenToStage(spriteRect.x + spriteRect.w/2,
+                                                      spriteRect.y + spriteRect.h/2);
+                gameSprite.x = stagePos.x;
+                gameSprite.y = stagePos.y;
+            }
             // Forward text input to UI (for Setting Panel fields & sequence editing)
             if (event.type == SDL_TEXTINPUT) {
                 ui.handleTextInput(event.text.text);
@@ -145,7 +159,7 @@ int main(int argc, char* argv[])
                     cout << "Saving to: " << savePath << endl;
                     cout << "Sequence size: " << ui.getSequence().size() << endl;
                     projectState.blocks.clear();
-                    for (const auto& item : ui.getSequence()) {
+                    for (const auto &item: ui.getSequence()) {
                         BlockState bs;
                         bs.blockId = item.blockId;
                         bs.category = item.category;
@@ -170,7 +184,7 @@ int main(int argc, char* argv[])
                     SDL_GetModState() & KMOD_CTRL) {
                     if (file_menu_load(projectState, savePath)) {
                         ui.clearSequence();
-                        for (const auto& bs : projectState.blocks) {
+                        for (const auto &bs: projectState.blocks) {
                             CodeItem item;
                             item.blockId = bs.blockId;
                             item.category = bs.category;
@@ -192,13 +206,13 @@ int main(int argc, char* argv[])
                     }
                 }
             }
-
+        }
             Uint32 currentTime = SDL_GetTicks();
 
             if (isExecuting && currentTime - lastExecutionTime > executionInterval) {
                 if (currentBlockIndex < blocksToExecute.size()) {
                     std::vector<Block> singleBlock = {blocksToExecute[currentBlockIndex]};
-                    Block* blockList = createBlockList(singleBlock);
+                    Block *blockList = createBlockList(singleBlock);
 
                     executeBlocks(blockList, &gameSprite);
 
@@ -206,12 +220,13 @@ int main(int argc, char* argv[])
                     SDL_Rect stageRect = ui.getStagePanel();
                     SDL_Rect spriteRect = ui.getSpriteRect();
 
-                    int screenX = stageRect.x + (int)gameSprite.x;
-                    int screenY = stageRect.y + (int)gameSprite.y;
+                    SDL_Point screenPos = ui.stageToScreen(gameSprite.x, gameSprite.y);
+                    SDL_Rect spriteRect2 = ui.getSpriteRect();
+                    spriteRect2 = ui.getSpriteRect();
 
-                    ui.moveSprite(screenX - (spriteRect.x - stageRect.x),
-                                  screenY - (spriteRect.y - stageRect.y));
-
+                    ui.setSpriteScreenPos(gameSprite.x, gameSprite.y);
+                    ui.setSpriteVisible(gameSprite.isVisible);
+                    ui.setSpriteSize(gameSprite.size);
                     //Sync visibility
                     ui.setSpriteVisible(gameSprite.isVisible);
 
@@ -225,8 +240,7 @@ int main(int argc, char* argv[])
                     currentBlockIndex = 0;
                 }
                 lastExecutionTime = currentTime;
-            }
-
+        }
             // Sync sprite info every frame so info bar and settings panel stay current
             ui.updateSpriteInfo(gameSprite.x, gameSprite.y, gameSprite.size, gameSprite.direction);
 
@@ -237,7 +251,6 @@ int main(int argc, char* argv[])
             SDL_RenderClear(renderer);
             ui.render(renderer);
             SDL_RenderPresent(renderer);
-        }
     }
     SDL_DestroyRenderer(renderer);
     SDL_DestroyWindow(window);

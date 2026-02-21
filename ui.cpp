@@ -10,9 +10,34 @@
 #include <SDL2/SDL_ttf.h>
 #include <SDL2/SDL_image.h>
 
+// Convert stage coordinates (center at 0,0) to screen coordinates
+SDL_Point UI::stageToScreen(double stageX, double stageY) const {
+    SDL_Point screen;
+    int centerX = stagePanel.x + stagePanel.w / 2;
+    int centerY = stagePanel.y + stagePanel.h / 2;
+
+    screen.x = centerX + (int)stageX;
+    screen.y = centerY - (int)stageY; // Screen Y increases downward
+
+    return screen;
+}
+
+// Convert screen coordinates to stage coordinates (center at 0,0)
+SDL_Point UI::screenToStage(int screenX, int screenY) const {
+    SDL_Point stage;
+    int centerX = stagePanel.x + stagePanel.w / 2;
+    int centerY = stagePanel.y + stagePanel.h / 2;
+
+    stage.x = screenX - centerX;
+    stage.y = centerY - screenY;
+
+    return stage;
+}
+
 UI::UI(int width, int height)
 {
     activeCategory = "none";
+    currentSprite = nullptr;
 
     // Initialize sprite members
     spriteTexture = nullptr;
@@ -23,6 +48,7 @@ UI::UI(int width, int height)
     spriteHeight = 0;
     spriteScale = 0.25f;
     spriteYOffset = -80;
+    variablesPanelOpen = false;
 
     // Initialize SDL_ttf
     if (TTF_Init() == -1) {
@@ -72,14 +98,22 @@ void UI::loadSprite(SDL_Renderer* renderer, const std::string& imagePath)
     // Load the new sprite
     spriteTexture = IMG_LoadTexture(renderer, imagePath.c_str());
     if (spriteTexture) {
-        // Get sprite dimensions
         SDL_QueryTexture(spriteTexture, NULL, NULL, &spriteWidth, &spriteHeight);
 
-        // Set source rectangle (whole image)
-        spriteSrcRect.x = 0;
-        spriteSrcRect.y = 0;
-        spriteSrcRect.w = spriteWidth;
-        spriteSrcRect.h = spriteHeight;
+        spriteSrcRect = {0, 0, spriteWidth, spriteHeight};
+        spriteRect.w = spriteWidth * spriteScale;
+        spriteRect.h = spriteHeight * spriteScale;
+
+        // Start at stage center (0,0)
+        SDL_Point screenPos = stageToScreen(0, 0);
+        spriteRect.x = screenPos.x - spriteRect.w/2;
+        spriteRect.y = screenPos.y - spriteRect.h/2;
+
+        spriteLoaded = true;
+
+        // Display coordinates (stage coordinates)
+        displayX = 0;
+        displayY = 0;
 
         // Position in center of stage panel with 1.5x scale
         float sizeOfSpriteRect = 0.25;
@@ -89,6 +123,11 @@ void UI::loadSprite(SDL_Renderer* renderer, const std::string& imagePath)
         spriteRect.h = spriteHeight * spriteScale;
         spriteLoaded = true;
         std::cout << "Sprite loaded: " << imagePath << std::endl;
+
+        // Set initial display coordinates
+        displayX = 0;
+        displayY = 0;
+
         // Register in setting panel slot 0
         if (settingPanel.sprites[0].name.empty())
             settingPanel.sprites[0].name = "Cat";
@@ -115,19 +154,32 @@ void UI::moveSprite(int dx, int dy)
         if (spriteRect.y + spriteRect.h > stagePanel.y + stagePanel.h)
             spriteRect.y = stagePanel.y + stagePanel.h - spriteRect.h;
 
-        // Update display coordinates when dragging
-        displayX = spriteRect.x - stagePanel.x;
-        displayY = spriteRect.y - stagePanel.y;
+        // Update display coordinates (stage coordinates)
+        SDL_Point stagePos = screenToStage(spriteRect.x + spriteRect.w/2,
+                                           spriteRect.y + spriteRect.h/2);
+        displayX = stagePos.x;
+        displayY = stagePos.y;
     }
+}
+
+void UI::setSpriteScreenPos(double stageX, double stageY) {
+    if (!spriteLoaded) return;
+    SDL_Point screen = stageToScreen(stageX, stageY);
+    spriteRect.x = screen.x - spriteRect.w / 2;
+    spriteRect.y = screen.y - spriteRect.h / 2;
+    displayX = stageX;
+    displayY = stageY;
 }
 
 void UI::resetSpritePosition()
 {
     if (spriteLoaded) {
-        spriteRect.x = stagePanel.x + (stagePanel.w - spriteWidth * spriteScale) / 2;
-        spriteRect.y = stagePanel.y + (stagePanel.h - spriteHeight * spriteScale) / 2 + spriteYOffset;
-        spriteRect.w = spriteWidth * spriteScale;
-        spriteRect.h = spriteHeight * spriteScale;
+        SDL_Point screenPos = stageToScreen(0, 0);
+        spriteRect.x = screenPos.x - spriteRect.w/2;
+        spriteRect.y = screenPos.y - spriteRect.h/2;
+
+        displayX = 0;
+        displayY = 0;
     }
 }
 
@@ -212,6 +264,14 @@ void UI::updateLayout(int w, int h)
     // Settings button sits at the bottom-right of the stage panel
     settingsButton = {
             stagePanel.x + stagePanel.w - 110,
+            stagePanel.y + stagePanel.h - 35,
+            100,
+            28
+    };
+
+    // Variables button - next to settings button
+    variablesButton = {
+            stagePanel.x + stagePanel.w - 220,
             stagePanel.y + stagePanel.h - 35,
             100,
             28
@@ -394,12 +454,7 @@ void UI::render(SDL_Renderer* renderer)
                      fontSize);
         }
     }
-
-    // Sequence header hint
-    drawText(renderer, "Sequence  (double-click block to edit value)",
-             sequenceArea.x + 10, sequenceArea.y + 48,
-             {80, 80, 80, 255}, 9);
-
+// Sequence blocks rendering
     int y = sequenceArea.y + 55;
 
     for (int i = 0; i < (int)sequence.size(); i++) {
@@ -425,27 +480,27 @@ void UI::render(SDL_Renderer* renderer)
         SDL_Rect blockRect = {sequenceArea.x + 10, y, 200, 30};
 
         if (isEditing) {
-            // ── EDITING MODE: whole block becomes a white input field ──
-            SDL_SetRenderDrawColor(renderer, 255, 255, 200, 255);  // yellow tint
+            // ── EDITING MODE ──
+            SDL_SetRenderDrawColor(renderer, 255, 255, 200, 255);
             SDL_RenderFillRect(renderer, &blockRect);
-            SDL_SetRenderDrawColor(renderer, 30, 120, 255, 255);   // blue border
+            SDL_SetRenderDrawColor(renderer, 30, 120, 255, 255);
             SDL_RenderDrawRect(renderer, &blockRect);
 
             // Show prompt and typed value with cursor
-            std::string prompt = (item.hasText1 && !item.hasNumber1)
-                                 ? "Text: " : "Value: ";
+            std::string prompt = (item.hasText1 && !item.hasNumber1) ? "Text: " : "Value: ";
             drawText(renderer, prompt + editBuf + "|",
                      blockRect.x + 6, blockRect.y + 7,
-                     {0, 0, 0, 255}, 12);
+                     {0, 0, 0, 255}, 11);  // Small font for editing
         } else {
-            // ── NORMAL MODE: block looks like a regular Scratch block ──
+            // ── NORMAL MODE ──
             SDL_SetRenderDrawColor(renderer, color.r, color.g, color.b, 255);
             SDL_RenderFillRect(renderer, &blockRect);
 
             // Build display string: name with current value embedded
             std::string display = item.displayName;
+            std::string valueDisplay = "";
+
             if (item.hasNumber1 || item.hasNumber2) {
-                // Strip trailing .000000 from numbers for display
                 auto fmt = [](double v) {
                     std::string s = std::to_string(v);
                     if (s.find('.') != std::string::npos) {
@@ -454,28 +509,54 @@ void UI::render(SDL_Renderer* renderer)
                     }
                     return s;
                 };
-                // Append current values in brackets so user can see them
+
                 if (item.hasNumber1 && item.hasNumber2)
-                    display += " [" + fmt(item.number1) + ", " + fmt(item.number2) + "]";
+                    valueDisplay = fmt(item.number1) + ", " + fmt(item.number2);
                 else if (item.hasNumber1)
-                    display += " [" + fmt(item.number1) + "]";
+                    valueDisplay = fmt(item.number1);
                 else if (item.hasNumber2)
-                    display += " [" + fmt(item.number2) + "]";
-            } else if (item.hasText1 && !item.text1.empty()
-                       && item.text1 != item.displayName) {
-                display += " [" + item.text1 + "]";
+                    valueDisplay = fmt(item.number2);
+            } else if (item.hasText1 && !item.text1.empty()) {
+                valueDisplay = item.text1;
             }
 
-            int fs = (display.length() > 18) ? 9 : 12;
-            drawText(renderer, display, blockRect.x + 5, blockRect.y + 7,
-                     {255,255,255,255}, fs);
+            // Calculate if we need to split
+            bool hasValue = !valueDisplay.empty();
+
+            if (hasValue) {
+                // Draw block name (left side) - normal font
+                int nameFontSize = 12;
+                drawText(renderer, display,
+                         blockRect.x + 5, blockRect.y + 7,
+                         {255,255,255,255}, nameFontSize);
+
+                // Draw value (right side) - SMALLER FONT (9-10px)
+                int valueFontSize = 9;
+                if (valueDisplay.length() > 8) valueFontSize = 8;
+
+                // Optional: draw a light separator
+                SDL_SetRenderDrawColor(renderer, 0, 0, 0, 50);
+                SDL_RenderDrawLine(renderer,
+                                   blockRect.x + 130, blockRect.y + 5,
+                                   blockRect.x + 130, blockRect.y + blockRect.h - 5);
+
+                drawText(renderer, valueDisplay,
+                         blockRect.x + 135, blockRect.y + 8,
+                         {255,255,255,255}, valueFontSize);
+            } else {
+                // No value to show - normal font for whole block
+                int fs = (display.length() > 18) ? 10 : 12;
+                drawText(renderer, display,
+                         blockRect.x + 5, blockRect.y + 7,
+                         {255,255,255,255}, fs);
+            }
         }
 
-        // Delete button (red X), always visible
+        // Delete button (red X) - always small
         SDL_Rect deleteBtn = {sequenceArea.x + 214, y + 7, 16, 16};
         SDL_SetRenderDrawColor(renderer, 200, 50, 50, 255);
         SDL_RenderFillRect(renderer, &deleteBtn);
-        drawText(renderer, "X", deleteBtn.x + 4, deleteBtn.y + 2, {255,255,255,255}, 10);
+        drawText(renderer, "X", deleteBtn.x + 4, deleteBtn.y + 2, {255,255,255,255}, 9);
 
         y += 35;
     }
@@ -558,6 +639,20 @@ void UI::render(SDL_Renderer* renderer)
     settingPanel.renderer = renderer;
     if (settingPanel.open)
         setting_render(&settingPanel);
+
+    // Variables toggle button
+    SDL_SetRenderDrawColor(renderer,
+                           variablesPanelOpen ? 40 : 70,
+                           variablesPanelOpen ? 80 : 100,
+                           160, 255);
+    SDL_RenderFillRect(renderer, &variablesButton);
+    drawText(renderer, variablesPanelOpen ? "Variables [ON]" : "Variables",
+             variablesButton.x + 6, variablesButton.y + 6, {255,255,255,255}, 12);
+
+// Variables panel
+    if (variablesPanelOpen) {
+        variablesPanel.render(renderer);
+    }
 }
 
 void UI::handleClick(int mx, int my) {
@@ -621,7 +716,7 @@ void UI::handleClick(int mx, int my) {
     // Clear sequence
     if (pointInRect(mx, my, clearButton)) {
         sequence.clear();
-        activeCategory = "motion";
+        //activeCategory = "motion";
     }
 
     // Start button
@@ -634,6 +729,16 @@ void UI::handleClick(int mx, int my) {
     if (pointInRect(mx, my, resetButton)) {
         resetClicked = true;
         std::cout << "Reset button clicked!" << std::endl;
+    }
+
+    // Variables button
+    if (pointInRect(mx, my, variablesButton)) {
+        variablesPanelOpen = !variablesPanelOpen;
+        if (variablesPanelOpen && currentSprite) {
+            variablesPanel.setSprite(currentSprite);
+            variablesPanel.updateFromSprite();
+        }
+        return;
     }
 
     // Check for clicks on sequence blocks
@@ -653,66 +758,63 @@ void UI::handleClick(int mx, int my) {
             return;
         }
 
-        // Click the block body
+        // Click the block body - check if clicking on value area first
         SDL_Rect blockRect = {sequenceArea.x + 10, y, 200, 30};
-        if (pointInRect(mx, my, blockRect)) {
-            bool hasEditable = item.hasNumber1 || item.hasNumber2 || item.hasText1;
-            if (hasEditable) {
-                // If already editing this block, pressing it again cycles to next field
-                if (editActive && editingBlockIndex == i) {
-                    try {
-                        if (editingField == 0 && !editBuf.empty()) item.number1 = std::stod(editBuf);
-                        else if (editingField == 1 && !editBuf.empty()) item.number2 = std::stod(editBuf);
-                        else if (editingField == 2) item.text1 = editBuf;
-                    } catch (...) {}
-                    // Move to number2 if we were on number1 and num2 exists
-                    if (editingField == 0 && item.hasNumber2) {
-                        editingField = 1;
-                        editBuf = std::to_string(item.number2);
-                        if (editBuf.find('.') != std::string::npos) {
-                            editBuf.erase(editBuf.find_last_not_of('0') + 1);
-                            if (editBuf.back() == '.') editBuf.pop_back();
-                        }
-                        return;
-                    }
-                    // Done
-                    editActive = false; editingBlockIndex = -1;
-                    editingField = -1; editBuf.clear();
-                    SDL_StopTextInput();
-                    return;
-                }
-                // Start editing: open the first editable field
-                editActive = true;
-                editingBlockIndex = i;
-                if (item.hasNumber1) {
-                    editingField = 0;
-                    editBuf = std::to_string(item.number1);
-                } else if (item.hasNumber2) {
-                    editingField = 1;
-                    editBuf = std::to_string(item.number2);
-                } else {
-                    editingField = 2;
-                    editBuf = item.text1;
-                }
-                if (editingField < 2 && editBuf.find('.') != std::string::npos) {
-                    editBuf.erase(editBuf.find_last_not_of('0') + 1);
-                    if (editBuf.back() == '.') editBuf.pop_back();
-                }
-                SDL_StartTextInput();
-                return;
+
+// Calculate value area based on block type
+        SDL_Rect valueRect = {0, 0, 0, 0};
+        bool hasValueArea = false;
+
+        if (item.hasNumber1 || item.hasNumber2 || item.hasText1) {
+            // Value area is on the right side of the block (approx 60-80 pixels)
+            valueRect = {sequenceArea.x + 130, y + 3, 70, 24};            hasValueArea = true;
+            hasValueArea = true;
+        }
+
+// Check if clicking on value area (for editing)
+        if (hasValueArea && pointInRect(mx, my, valueRect)) {
+            // Start editing mode
+            editActive = true;
+            editingBlockIndex = i;
+
+            // Determine which field to edit
+            if (item.hasNumber1) {
+                editingField = 0;
+                editBuf = std::to_string(item.number1);
+            } else if (item.hasNumber2) {
+                editingField = 1;
+                editBuf = std::to_string(item.number2);
             } else {
-                // No editable fields: treat as drag
-                if (editActive) {
-                    editActive = false; editingBlockIndex = -1;
-                    editingField = -1; editBuf.clear();
-                    SDL_StopTextInput();
-                }
-                isDraggingBlock = true;
-                draggingBlockIndex = i;
-                blockDragOffsetY = my - y;
-                ghostY = y;
-                return;
+                editingField = 2;
+                editBuf = item.text1;
             }
+
+            // Clean up number display
+            if (editingField < 2 && editBuf.find('.') != std::string::npos) {
+                editBuf.erase(editBuf.find_last_not_of('0') + 1);
+                if (editBuf.back() == '.') editBuf.pop_back();
+            }
+
+            SDL_StartTextInput();
+            return;
+        }
+// If clicking on block but NOT on value area, treat as drag
+        else if (pointInRect(mx, my, blockRect)) {
+            // Cancel any active editing
+            if (editActive) {
+                editActive = false;
+                editingBlockIndex = -1;
+                editingField = -1;
+                editBuf.clear();
+                SDL_StopTextInput();
+            }
+
+            // Start dragging
+            isDraggingBlock = true;
+            draggingBlockIndex = i;
+            blockDragOffsetY = my - y;
+            ghostY = y;
+            return;
         }
 
         y += 35;
@@ -807,6 +909,12 @@ void UI::handleMouseMove(int mx, int my) {
             spriteRect.x = stagePanel.x + stagePanel.w - spriteRect.w;
         if (spriteRect.y + spriteRect.h > stagePanel.y + stagePanel.h)
             spriteRect.y = stagePanel.y + stagePanel.h - spriteRect.h;
+
+        // Update display coordinates
+        SDL_Point stagePos = screenToStage(spriteRect.x + spriteRect.w/2,
+                                           spriteRect.y + spriteRect.h/2);
+        displayX = stagePos.x;
+        displayY = stagePos.y;
     }
 
     // Block drag
