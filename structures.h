@@ -1,14 +1,13 @@
-//
-// Created by ofogh on 2/16/2026.
-//
-
 #ifndef SCRATCH_LIKE_PROJECT_STRUCTURES_H
 #define SCRATCH_LIKE_PROJECT_STRUCTURES_H
 
-
 #include <iostream>
+#include <map>
+#include <string>
+#include <vector>
 using namespace std;
 
+//Block ID constants
 const int MOTION=100;
 const int MOVE_N_STEPS=101;
 const int MOVE_TURN_RIGHT=102;
@@ -20,12 +19,25 @@ const int POINT_IN_DIRECTION=107;
 const int GO_TO_RANDOM_POSITION=108;
 const int GO_TO_MOUSE_POSITION=109;
 const int CLAMP_TO_SCREEN=110;
+const int SET_X=111;
+const int SET_Y=112;
 
 const int LOOKS=200;
 const int SAY_TEXT=201;
 const int SAY_TEXT_FOR_N_SECONDS=202;
 const int THINK_TEXT=203;
 const int THINK_TEXT_FOR_N_SECONDS=204;
+const int SWITCH_COSTUME=205;
+const int NEXT_COSTUME=206;
+const int SWITCH_BACKDROP=207;
+const int NEXT_BACKDROP=208;
+const int CHANGE_SIZE=209;
+const int SET_SIZE=210;
+const int CHANGE_COLOR_EFFECT=211;
+const int SET_COLOR_EFFECT=212;
+const int CLEAR_GRAPHIC_EFFECTS=213;
+const int SHOW=214;
+const int HIDE=215;
 
 const int SOUND=300;
 const int START_SOUND=301;
@@ -73,39 +85,67 @@ const int NOT=710;
 const int LENGTH_OF=711;
 const int LETTER_N_OF=712;
 const int JOIN=713;
+const int ABSOLUTE=714;
+const int SQUARE_ROOT=715;
+const int FLOOR_VALUE=716;
+const int CEIL_VALUE=717;
+const int SINE=718;
+const int COSINE=719;
+const int REMAINDER=720;
 
 const int VARIABLES=800;
+const int MAKE_VARIABLE=800;
 const int MAKE_VARIABLE_INT=801;
 const int MAKE_VARIABLE_STRING=802;
 const int SET_VARIABLE=803;
 const int CHANGE_VARIABLE=804;
+const int MY_VARIABLE=805;
 
+// Variable struct
+struct myVariable {
+    double numValue = 0;
+    string strValue = "";
+    bool isString = false;
+};
 
-struct Block{
+// Block struct
+struct Block {
     int id;
     int category;
 
-    //parameters:
-    double number1, number2;
-    string text1, text2;
+    double number1 = -0.01;
+    double number2 = -0.01;
+    string text1 = "";
+    string text2 = "";
 
-    struct Block *arg1;
-    struct Block *arg2;
+    struct Block* arg1 = nullptr;
+    struct Block* arg2 = nullptr;
 
-    int beginIndex, EndIndex;
-    struct Block * next;
-    struct Block * substack;
+    struct Block* next = nullptr;
+    struct Block* substack = nullptr;
+    struct Block* substack2 = nullptr;
+
+    int beginIndex = 0;
+    int EndIndex = 0;
 };
 
+// Sprite struct
+struct Sprite {
+    int id;
+    string name;
+    double x = 0, y = 0;
+    double direction = 0;
+    double size = 100;
+    bool isVisible = true;
 
-    struct Sprite{
-        int id;
-        string name;
-        double x, y;
-        double direction;
-        double size;
-        bool isVisible;
-        struct Block * firstBlock;
-    };
+    int costume = 1;
+    int numberOfCostumes = 1;
+    int backdrop = 1;
+    int numberOfBackdrops = 1;
 
-#endif //SCRATCH_LIKE_PROJECT_STRUCTURES_H
+    map<string, myVariable> spriteVariables;
+
+    struct Block* firstBlock = nullptr;
+};
+
+#endif

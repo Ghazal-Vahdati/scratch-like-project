@@ -10,7 +10,9 @@ add_executable(scratch_take3
         scratch.cpp
         ui.cpp
         SDL.h
+        structures.h
         blocks_common.h
+        blocks_common.cpp
         motion_blocks.cpp
         looks_blocks.cpp
         sound_blocks.cpp
@@ -19,7 +21,8 @@ add_executable(scratch_take3
         sensing_blocks.cpp
         operators_blocks.cpp
         variables_blocks.cpp
-        blocks_common.cpp
+        engine.h
+        engine.cpp
 )
 
 target_link_libraries(scratch_take3

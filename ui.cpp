@@ -21,6 +21,8 @@ UI::UI(int width, int height)
     spriteSrcRect = {0, 0, 0, 0};
     spriteWidth = 0;
     spriteHeight = 0;
+    spriteScale = 0.25f;
+    spriteYOffset = -80;
 
     // Initialize SDL_ttf
     if (TTF_Init() == -1) {
@@ -81,11 +83,10 @@ void UI::loadSprite(SDL_Renderer* renderer, const std::string& imagePath)
 
         // Position in center of stage panel with 1.5x scale
         float sizeOfSpriteRect = 0.25;
-        spriteRect.x = stagePanel.x + (stagePanel.w - spriteWidth * sizeOfSpriteRect) / 2;
-        spriteRect.y = stagePanel.y + (stagePanel.h - spriteHeight * sizeOfSpriteRect) / 2 - 80;
-        spriteRect.w = spriteWidth * sizeOfSpriteRect;
-        spriteRect.h = spriteHeight * sizeOfSpriteRect;
-
+        spriteRect.x = stagePanel.x + (stagePanel.w - spriteWidth * spriteScale) / 2;
+        spriteRect.y = stagePanel.y + (stagePanel.h - spriteHeight * spriteScale) / 2 + spriteYOffset;
+        spriteRect.w = spriteWidth * spriteScale;
+        spriteRect.h = spriteHeight * spriteScale;
         spriteLoaded = true;
         std::cout << "Sprite loaded: " << imagePath << std::endl;
     } else {
@@ -93,7 +94,6 @@ void UI::loadSprite(SDL_Renderer* renderer, const std::string& imagePath)
         std::cerr << "Failed to load sprite: " << imagePath << " - " << IMG_GetError() << std::endl;
     }
 }
-
 
 void UI::moveSprite(int dx, int dy)
 {
@@ -108,6 +108,16 @@ void UI::moveSprite(int dx, int dy)
             spriteRect.x = stagePanel.x + stagePanel.w - spriteRect.w;
         if (spriteRect.y + spriteRect.h > stagePanel.y + stagePanel.h)
             spriteRect.y = stagePanel.y + stagePanel.h - spriteRect.h;
+    }
+}
+
+void UI::resetSpritePosition()
+{
+    if (spriteLoaded) {
+        spriteRect.x = stagePanel.x + (stagePanel.w - spriteWidth * spriteScale) / 2;
+        spriteRect.y = stagePanel.y + (stagePanel.h - spriteHeight * spriteScale) / 2 + spriteYOffset;
+        spriteRect.w = spriteWidth * spriteScale;
+        spriteRect.h = spriteHeight * spriteScale;
     }
 }
 
@@ -175,6 +185,20 @@ void UI::updateLayout(int w, int h)
             30
     };
 
+    startButton = {
+            clearButton.x + clearButton.w + 10,
+            clearButton.y,
+            60,
+            30
+    };
+
+    resetButton = {
+            startButton.x + startButton.w + 10,
+            startButton.y,
+            60,
+            30
+    };
+
     initCategories();
     initCodeButtons();
 }
@@ -230,13 +254,12 @@ void UI::initCodeButtons()
     }
 
     // Layout settings
-    int startX = codeBlocksArea.x + 20;
+    int startX = codeBlocksArea.x + 10;
     int buttonWidth = 200;
     int buttonHeight = 35;
     int spacing = 5;
 
     // Create buttons for ALL categories at their respective positions
-    // They will be filtered in render() based on activeCategory
     for (const auto& pair : blocksByCategory) {
         const std::string& category = pair.first;
         const std::vector<BlockData>& blocks = pair.second;
@@ -273,7 +296,7 @@ void UI::render(SDL_Renderer* renderer)
     SDL_SetRenderDrawColor(renderer, 255, 255, 255, 255);
     SDL_RenderFillRect(renderer, &stagePanel);
 
-    if (spriteLoaded && spriteTexture) {
+    if (spriteLoaded && spriteTexture && isVisible) {
         SDL_RenderCopy(renderer, spriteTexture, &spriteSrcRect, &spriteRect);
     }
 
@@ -337,15 +360,27 @@ void UI::render(SDL_Renderer* renderer)
     }
 
     // Sequence
-    int y = sequenceArea.y + 20;
+    int y = sequenceArea.y + 50;
 
-    for (auto &item : sequence)
-    {
-        SDL_Rect r = {sequenceArea.x + 20, y, 200, 30};
+    for (int i = 0; i < (int)sequence.size(); i++) {
+        auto& item = sequence[i];
+
+        // Skip the block being dragged (draw it as ghost instead)
+        if (isDraggingBlock && i == draggingBlockIndex) {
+            // Draw ghost at current drag position
+            SDL_Rect ghostRect = {sequenceArea.x + 10, ghostY, 200, 30};
+            SDL_SetRenderDrawColor(renderer, 150, 150, 150, 150);
+            SDL_RenderFillRect(renderer, &ghostRect);
+            drawText(renderer, item.displayName,
+                     ghostRect.x + 5, ghostRect.y + 7,
+                     {255, 255, 255, 255}, 12);
+            y += 35;
+            continue;
+        }
+
+        SDL_Rect r = {sequenceArea.x + 10, y, 200, 30};
 
         SDL_Color color = {180, 180, 180, 255};
-
-        // Find the color for this category
         for (auto &btn : codeButtons) {
             if (btn.category == item.category) {
                 color = btn.color;
@@ -353,35 +388,49 @@ void UI::render(SDL_Renderer* renderer)
             }
         }
 
-        SDL_SetRenderDrawColor(renderer,
-                               color.r,
-                               color.g,
-                               color.b,
-                               255);
-
+        SDL_SetRenderDrawColor(renderer, color.r, color.g, color.b, 255);
         SDL_RenderFillRect(renderer, &r);
 
         int fontSize = 12;
-        if (isLongText(item.displayName)) {
-            fontSize = 9;
-        }
+        if (isLongText(item.displayName)) fontSize = 9;
 
         drawText(renderer, item.displayName,
-                 r.x + 5,
-                 r.y + 7,
-                 {255, 255, 255, 255},
-                 fontSize);
+                 r.x + 5, r.y + 7,
+                 {255, 255, 255, 255}, fontSize);
+
+        // Delete button (red X)
+        SDL_Rect deleteBtn = {sequenceArea.x + 210, y + 8, 15, 15};
+        SDL_SetRenderDrawColor(renderer, 200, 50, 50, 255);
+        SDL_RenderFillRect(renderer, &deleteBtn);
+        drawText(renderer, "X", deleteBtn.x + 5, deleteBtn.y + 3,
+                 {255, 255, 255, 255}, 12);
 
         y += 35;
     }
 
     // Clear button
-    SDL_SetRenderDrawColor(renderer, 200, 0, 0, 255);
+    SDL_SetRenderDrawColor(renderer, 180, 32, 65, 255); //Red
     SDL_RenderFillRect(renderer, &clearButton);
 
     drawText(renderer, "Clear",
              clearButton.x + 12,
              clearButton.y + 7,
+             {255, 255, 255, 255},
+             12);
+
+    SDL_SetRenderDrawColor(renderer, 62, 180, 137, 255);  // Green
+    SDL_RenderFillRect(renderer, &startButton);
+    drawText(renderer, "Start",
+             startButton.x + 12,
+             startButton.y + 7,
+             {255, 255, 255, 255},
+             12);
+
+    SDL_SetRenderDrawColor(renderer, 200, 173, 127, 255);  // Beige
+    SDL_RenderFillRect(renderer, &resetButton);
+    drawText(renderer, "Reset",
+             resetButton.x + 12,
+             resetButton.y + 7,
              {255, 255, 255, 255},
              12);
 
@@ -408,15 +457,14 @@ void UI::render(SDL_Renderer* renderer)
     }
 }
 
-void UI::handleClick(int mx, int my)
-{
+void UI::handleClick(int mx, int my) {
     // Category switch
-    for (auto &cat : categories)
+    for (auto &cat: categories)
         if (pointInRect(mx, my, cat.rect))
             activeCategory = cat.name;
 
     // Code add - only for active category
-    for (auto &btn : codeButtons)
+    for (auto &btn: codeButtons)
         if (btn.category == activeCategory &&
             pointInRect(mx, my, btn.rect))
             sequence.push_back({
@@ -430,8 +478,55 @@ void UI::handleClick(int mx, int my)
                                });
 
     // Clear sequence
-    if (pointInRect(mx, my, clearButton))
+    if (pointInRect(mx, my, clearButton)) {
         sequence.clear();
+        activeCategory = "motion";
+    }
+
+    // Start button
+    if (pointInRect(mx, my, startButton)) {
+        startClicked = true;
+        std::cout << "Start button clicked!" << std::endl;
+    }
+
+    // Reset button
+    if (pointInRect(mx, my, resetButton)) {
+        resetClicked = true;
+        std::cout << "Reset button clicked!" << std::endl;
+    }
+
+    // Check for delete button clicks on sequence blocks
+    int y = sequenceArea.y + 50;
+    for (int i = 0; i < (int)sequence.size(); i++) {
+        // Delete button (small red X on right side of each block)
+        SDL_Rect deleteBtn = {
+                sequenceArea.x + 220,
+                y + 5,
+                20, 20
+        };
+        if (pointInRect(mx, my, deleteBtn)) {
+            sequence.erase(sequence.begin() + i);
+            return;
+        }
+
+        // Start drag on sequence block
+        SDL_Rect blockRect = {sequenceArea.x + 10, y, 200, 30};
+        if (pointInRect(mx, my, blockRect)) {
+            isDraggingBlock = true;
+            draggingBlockIndex = i;
+            blockDragOffsetY = my - y;
+            ghostY = y;
+        }
+
+        y += 35;
+    }
+
+    // Start sprite drag
+    if (spriteLoaded && pointInRect(mx, my, spriteRect)) {
+        isDragging = true;
+        dragOffsetX = mx - spriteRect.x;
+        dragOffsetY = my - spriteRect.y;
+    }
 }
 
 bool UI::pointInRect(int x, int y, const SDL_Rect& r)
@@ -443,6 +538,22 @@ bool UI::pointInRect(int x, int y, const SDL_Rect& r)
 const std::vector<CodeItem>& UI::getSequence() const
 {
     return sequence;
+}
+
+void UI::setSpriteVisible(bool visible) {
+    isVisible = visible;
+}
+
+void UI::setSpriteSize(double size) {
+    if (spriteLoaded) {
+        int centerX = spriteRect.x + spriteRect.w / 2;
+        int centerY = spriteRect.y + spriteRect.h / 2;
+        float scale = (size / 100.0f) * 0.25f;
+        spriteRect.w = (int)(spriteWidth * scale);
+        spriteRect.h = (int)(spriteHeight * scale);
+        spriteRect.x = centerX - spriteRect.w / 2;
+        spriteRect.y = centerY - spriteRect.h / 2;
+    }
 }
 
 std::vector<Block> UI::getBlocksForExecution() const
@@ -476,4 +587,57 @@ std::vector<Block> UI::getBlocksForExecution() const
     }
 
     return blocks;
+}
+
+void UI::handleMouseMove(int mx, int my) {
+    // Sprite drag
+    if (isDragging && spriteLoaded) {
+        spriteRect.x = mx - dragOffsetX;
+        spriteRect.y = my - dragOffsetY;
+
+        if (spriteRect.x < stagePanel.x)
+            spriteRect.x = stagePanel.x;
+        if (spriteRect.y < stagePanel.y)
+            spriteRect.y = stagePanel.y;
+        if (spriteRect.x + spriteRect.w > stagePanel.x + stagePanel.w)
+            spriteRect.x = stagePanel.x + stagePanel.w - spriteRect.w;
+        if (spriteRect.y + spriteRect.h > stagePanel.y + stagePanel.h)
+            spriteRect.y = stagePanel.y + stagePanel.h - spriteRect.h;
+    }
+
+    // Block drag
+    if (isDraggingBlock) {
+        ghostY = my - blockDragOffsetY;
+    }
+}
+
+void UI::handleMouseUp() {
+    // Drop block at new position
+    if (isDraggingBlock && draggingBlockIndex >= 0) {
+        // Figure out where the block was dropped
+        int y = sequenceArea.y + 50;
+        int newIndex = (int)sequence.size() - 1;
+
+        for (int i = 0; i < (int)sequence.size(); i++) {
+            if (ghostY < y + 17) {
+                newIndex = i;
+                break;
+            }
+            y += 35;
+        }
+
+        // Reorder sequence
+        if (newIndex != draggingBlockIndex) {
+            CodeItem item = sequence[draggingBlockIndex];
+            sequence.erase(sequence.begin() + draggingBlockIndex);
+            if (newIndex > (int)sequence.size())
+                newIndex = (int)sequence.size();
+            sequence.insert(sequence.begin() + newIndex, item);
+        }
+
+        isDraggingBlock = false;
+        draggingBlockIndex = -1;
+    }
+
+    isDragging = false;
 }

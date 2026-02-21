@@ -35,9 +35,21 @@ public:
     void handleClick(int mouseX, int mouseY);
     void loadSprite(SDL_Renderer* renderer, const std::string& imagePath);
     void moveSprite(int dx, int dy);
+    void resetSpritePosition();
+    bool wasStartClicked() const { return startClicked; }
+    void resetStartClicked() { startClicked = false; }
+    bool wasResetClicked() const { return resetClicked; }
+    void resetResetClicked() { resetClicked = false; }
+    void setSpriteVisible(bool visible);
+    void setSpriteSize(double size);
+    void handleMouseMove(int mx, int my);
+    void handleMouseUp();
 
     const std::vector<CodeItem>& getSequence() const;
     std::vector<Block> getBlocksForExecution() const;
+
+    SDL_Rect getStagePanel() const { return stagePanel; }
+    SDL_Rect getSpriteRect() const { return spriteRect; }
 
 private:
     TTF_Font* fontNormal;  // Normal font (16pt)
@@ -47,9 +59,23 @@ private:
     SDL_Texture* spriteTexture;
     SDL_Rect spriteRect;
     SDL_Rect spriteSrcRect;
+    SDL_Rect startButton;
+    SDL_Rect resetButton;
     int spriteWidth;
     int spriteHeight;
     bool spriteLoaded;
+    bool startClicked=false;
+    float spriteScale;
+    int spriteYOffset;
+    bool resetClicked = false;
+    bool isVisible = true;
+    bool isDragging = false;
+    int dragOffsetX = 0;
+    int dragOffsetY = 0;
+    bool isDraggingBlock = false;
+    int draggingBlockIndex = -1;
+    int blockDragOffsetY = 0;
+    int ghostY = 0;
 
     void drawText(SDL_Renderer* renderer,
                   const std::string& text,
@@ -95,6 +121,7 @@ private:
     void initCategories();
     void initCodeButtons();
     bool pointInRect(int x, int y, const SDL_Rect& r);
+
 };
 
 #endif
