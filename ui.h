@@ -10,6 +10,7 @@
 #include <string>
 #include <vector>
 #include "structures.h"
+#include "Setting_Panel.h"
 
 // Forward declaration of TTF_Font
 struct _TTF_Font;
@@ -17,12 +18,16 @@ typedef struct _TTF_Font TTF_Font;
 
 // Data sent to backend later
 struct CodeItem {
-    int blockId;           // ID from structures.h
+    int blockId;
     std::string category;
     std::string displayName;
-    // Parameters for the block
     double number1, number2;
     std::string text1, text2;
+    // Which fields this block actually uses (set from BlockData when added)
+    bool hasNumber1 = false;
+    bool hasNumber2 = false;
+    bool hasText1   = false;
+    bool hasText2   = false;
 };
 
 class UI {
@@ -44,12 +49,20 @@ public:
     void setSpriteSize(double size);
     void handleMouseMove(int mx, int my);
     void handleMouseUp();
+    void handleTextInput(const char* text);
+    void handleKeyDown(SDL_Keycode key);
 
     const std::vector<CodeItem>& getSequence() const;
     std::vector<Block> getBlocksForExecution() const;
 
     SDL_Rect getStagePanel() const { return stagePanel; }
     SDL_Rect getSpriteRect() const { return spriteRect; }
+
+    void clearSequence();
+    void addToSequence(const CodeItem& item);
+    void updateSpriteInfo(double x, double y, double size, double direction);
+
+    SettingPanel* getSettingPanel() { return &settingPanel; }
 
 private:
     TTF_Font* fontNormal;  // Normal font (16pt)
@@ -76,6 +89,22 @@ private:
     int draggingBlockIndex = -1;
     int blockDragOffsetY = 0;
     int ghostY = 0;
+    double displayX = 0;
+    double displayY = 0;
+    double displaySize = 100;
+    double displayDirection = 0;
+    SettingPanel settingPanel;
+    bool settingPanelOpen = false;
+    bool settingPanelInitialized = false;
+    SDL_Rect settingsButton;
+
+    // ── Inline sequence-block editing ──────────────────────────
+    // Which block in the sequence is being edited (-1 = none)
+    int  editingBlockIndex = -1;
+    // Which field: 0=number1, 1=number2, 2=text1, 3=text2
+    int  editingField      = -1;
+    std::string editBuf;           // current typed text
+    bool editActive        = false;
 
     void drawText(SDL_Renderer* renderer,
                   const std::string& text,

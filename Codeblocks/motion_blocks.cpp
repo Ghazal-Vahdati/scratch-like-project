@@ -3,7 +3,7 @@
 #include <cmath>
 #include <cstdlib>
 
-// ── UI blocks ────────────────────────────────────────────────────
+//UI blocks
 std::vector<BlockData> getMotionBlocks() {
     return {
             {MOVE_N_STEPS, "motion", "Move 10 steps", {76,151,255,255},
@@ -25,8 +25,14 @@ std::vector<BlockData> getMotionBlocks() {
             {CHANGE_Y, "motion", "Change y by 10", {76,151,255,255},
                     true, false, false, false, 10, 0, "", ""},
             {CLAMP_TO_SCREEN, "motion", "If on edge, bounce", {76,151,255,255},
-                    false, false, false, false, 0, 0, "", ""}
+                    false, false, false, false, 0, 0, "", ""},
+            {SET_X, "motion", "Set x to 0", {76,151,255,255},
+             true, false, false, false, 0, 0, "", ""},
+            {SET_Y, "motion", "Set y to 0", {76,151,255,255},
+             true, false, false, false, 0, 0, "", ""}
     };
+
+
 }
 
 // ── Engine functions ─────────────────────────────────────────────
@@ -79,6 +85,9 @@ void moveSteps(Block * myBlock, Sprite * mySprite){
 
     mySprite->x+=step*cos(mySprite->direction);
     mySprite->y-=step*sin(mySprite->direction);
+    logEvent("MOTION", "MOVE_STEPS",
+             "x=" + std::to_string(mySprite->x) +
+             " y=" + std::to_string(mySprite->y));
 }
 
 

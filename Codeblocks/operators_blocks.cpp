@@ -30,7 +30,21 @@ std::vector<BlockData> getOperatorsBlocks() {
             {LETTER_N_OF, "operators", "Letter 1 of world", {89,192,89,255},
                     true, false, true, false, 1, 0, "world", ""},
             {LENGTH_OF, "operators", "Length of world", {89,192,89,255},
-                    false, false, true, false, 0, 0, "world", ""}
+                    false, false, true, false, 0, 0, "world", ""},
+            {ABSOLUTE, "operators", "Abs of ()", {89,192,89,255},
+                    true, false, false, false, 0, 0, "", ""},
+            {SQUARE_ROOT, "operators", "Sqrt of ()", {89,192,89,255},
+                    true, false, false, false, 0, 0, "", ""},
+            {FLOOR_VALUE, "operators", "Floor of ()", {89,192,89,255},
+                    true, false, false, false, 0, 0, "", ""},
+            {CEIL_VALUE, "operators", "Ceil of ()", {89,192,89,255},
+                    true, false, false, false, 0, 0, "", ""},
+            {SINE, "operators", "Sin of ()", {89,192,89,255},
+                    true, false, false, false, 0, 0, "", ""},
+            {COSINE, "operators", "Cos of ()", {89,192,89,255},
+                    true, false, false, false, 0, 0, "", ""},
+            {REMAINDER, "operators", "() mod ()", {89,192,89,255},
+                    true, true, false, false, 0, 0, "", ""}
     };
 }
 

@@ -5,6 +5,7 @@
 #include <map>
 #include <string>
 #include <vector>
+#include "sound/SoundManager.h"
 using namespace std;
 
 //Block ID constants
@@ -137,6 +138,7 @@ struct Sprite {
     double direction = 0;
     double size = 100;
     bool isVisible = true;
+    SoundManager soundManager;
 
     int costume = 1;
     int numberOfCostumes = 1;

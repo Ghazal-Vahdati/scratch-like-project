@@ -3,6 +3,8 @@
 #include <cmath>
 #include "ui.h"
 #include "engine.h"
+#include "model/ProjectState.h"
+#include "file/FileMenu.h"
 
 const int WINDOW_WIDTH = 1000;
 const int WINDOW_HEIGHT = 700;
@@ -66,6 +68,10 @@ int main(int argc, char* argv[])
     gameSprite.size = 100;
     gameSprite.isVisible = true;
     gameSprite.firstBlock = nullptr;
+    sound_manager_init(gameSprite.soundManager);
+    ProjectState projectState;
+    projectState.projectName = "MyProject";
+    string savePath = "project.scratch";
 
     bool running = true;
     bool startPressed = false;
@@ -78,6 +84,7 @@ int main(int argc, char* argv[])
     std::vector<Block> blocksToExecute;
     bool isExecuting = false;
     size_t lastSequenceSize = 0;
+
 
     while (running) {
         while (SDL_PollEvent(&event)) {
@@ -115,9 +122,79 @@ int main(int argc, char* argv[])
 
             if (event.type == SDL_MOUSEBUTTONUP) {
                 ui.handleMouseUp();
+                // If the sprite was dragged, sync its screen position back to gameSprite coords
+                SDL_Rect stageRect = ui.getStagePanel();
+                SDL_Rect sr = ui.getSpriteRect();
+                gameSprite.x = sr.x - stageRect.x;
+                gameSprite.y = sr.y - stageRect.y;
+            }
+
+            // Forward text input to UI (for Setting Panel fields & sequence editing)
+            if (event.type == SDL_TEXTINPUT) {
+                ui.handleTextInput(event.text.text);
+            }
+
+            if (event.type == SDL_KEYDOWN) {
+                // Let the UI consume the key first (editing fields, ESC, Enter)
+                ui.handleKeyDown(event.key.keysym.sym);
+
+                cout << "Key pressed: " << event.key.keysym.sym << endl;
+                // Ctrl+S = Save
+                if (event.key.keysym.sym == SDLK_s &&
+                    SDL_GetModState() & KMOD_CTRL) {
+                    cout << "Saving to: " << savePath << endl;
+                    cout << "Sequence size: " << ui.getSequence().size() << endl;
+                    projectState.blocks.clear();
+                    for (const auto& item : ui.getSequence()) {
+                        BlockState bs;
+                        bs.blockId = item.blockId;
+                        bs.category = item.category;
+                        bs.displayName = item.displayName;
+                        bs.number1 = item.number1;
+                        bs.number2 = item.number2;
+                        bs.text1 = item.text1;
+                        bs.text2 = item.text2;
+                        projectState.blocks.push_back(bs);
+                    }
+                    projectState.spriteX = gameSprite.x;
+                    projectState.spriteY = gameSprite.y;
+                    projectState.spriteDirection = gameSprite.direction;
+                    projectState.spriteSize = gameSprite.size;
+                    projectState.spriteVisible = gameSprite.isVisible;
+                    projectState.hasUnsavedChanges = true;
+                    file_menu_save(projectState, savePath);
+                    cout << "Project saved!" << endl;
+                }
+                // Ctrl+L = Load
+                if (event.key.keysym.sym == SDLK_l &&
+                    SDL_GetModState() & KMOD_CTRL) {
+                    if (file_menu_load(projectState, savePath)) {
+                        ui.clearSequence();
+                        for (const auto& bs : projectState.blocks) {
+                            CodeItem item;
+                            item.blockId = bs.blockId;
+                            item.category = bs.category;
+                            item.displayName = bs.displayName;
+                            item.number1 = bs.number1;
+                            item.number2 = bs.number2;
+                            item.text1 = bs.text1;
+                            item.text2 = bs.text2;
+                            ui.addToSequence(item);
+                        }
+                        gameSprite.x = projectState.spriteX;
+                        gameSprite.y = projectState.spriteY;
+                        gameSprite.direction = projectState.spriteDirection;
+                        gameSprite.size = projectState.spriteSize;
+                        gameSprite.isVisible = projectState.spriteVisible;
+                        ui.setSpriteVisible(gameSprite.isVisible);
+                        ui.setSpriteSize(gameSprite.size);
+                        cout << "Project loaded!" << endl;
+                    }
+                }
             }
 
             Uint32 currentTime = SDL_GetTicks();
+
             if (isExecuting && currentTime - lastExecutionTime > executionInterval) {
                 if (currentBlockIndex < blocksToExecute.size()) {
                     std::vector<Block> singleBlock = {blocksToExecute[currentBlockIndex]};
@@ -125,7 +202,7 @@ int main(int argc, char* argv[])
 
                     executeBlocks(blockList, &gameSprite);
 
-                    // ── Sync position ──────────────────────────────
+                    //Sync position
                     SDL_Rect stageRect = ui.getStagePanel();
                     SDL_Rect spriteRect = ui.getSpriteRect();
 
@@ -135,10 +212,10 @@ int main(int argc, char* argv[])
                     ui.moveSprite(screenX - (spriteRect.x - stageRect.x),
                                   screenY - (spriteRect.y - stageRect.y));
 
-                    // ── Sync visibility ────────────────────────────
+                    //Sync visibility
                     ui.setSpriteVisible(gameSprite.isVisible);
 
-                    // ── Sync size ──────────────────────────────────
+                    //Sync size
                     ui.setSpriteSize(gameSprite.size);
 
                     deleteBlockList(blockList);
@@ -150,15 +227,17 @@ int main(int argc, char* argv[])
                 lastExecutionTime = currentTime;
             }
 
+            // Sync sprite info every frame so info bar and settings panel stay current
+            ui.updateSpriteInfo(gameSprite.x, gameSprite.y, gameSprite.size, gameSprite.direction);
+
             int w, h;
             SDL_GetWindowSize(window, &w, &h);
             ui.updateLayout(w, h);
+            SDL_SetRenderDrawColor(renderer, 240, 240, 240, 255);
+            SDL_RenderClear(renderer);
+            ui.render(renderer);
+            SDL_RenderPresent(renderer);
         }
-
-        SDL_SetRenderDrawColor(renderer, 240, 240, 240, 255);
-        SDL_RenderClear(renderer);
-        ui.render(renderer);
-        SDL_RenderPresent(renderer);
     }
     SDL_DestroyRenderer(renderer);
     SDL_DestroyWindow(window);
