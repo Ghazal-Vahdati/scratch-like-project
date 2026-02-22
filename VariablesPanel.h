@@ -1,11 +1,3 @@
-//
-// Created by Markazi.co on 2/21/2026.
-//
-
-//
-// Created for Scratch-like project
-//
-
 #ifndef VARIABLES_PANEL_H
 #define VARIABLES_PANEL_H
 
@@ -13,67 +5,61 @@
 #include <SDL2/SDL_ttf.h>
 #include <string>
 #include <vector>
-#include <map>
 #include "structures.h"
 
-class VariablesPanel {
-public:
-    VariablesPanel();
-    ~VariablesPanel();
+struct VariableUI {
+    std::string name;
+    double      numValue;
+    std::string strValue;
+    bool        isString;
+    SDL_Rect    rect;
+    SDL_Rect    editBtn;
+    SDL_Rect    deleteBtn;
+};
 
-    void init(SDL_Renderer* renderer, TTF_Font* font);
-    void setBounds(int x, int y, int w, int h);
-    void render(SDL_Renderer* renderer);
-    bool handleEvent(const SDL_Event* event);
-
-    void setSprite(Sprite* sprite);  // Link to current sprite
-    void updateFromSprite();         // Refresh from sprite's variables
-
-private:
-    struct VariableUI {
-        std::string name;
-        double numValue;
-        std::string strValue;
-        bool isString;
-        SDL_Rect rect;
-        SDL_Rect editBtn;
-        SDL_Rect deleteBtn;
-    };
-
+struct VariablesPanel {
     SDL_Renderer* renderer;
-    TTF_Font* font;
-    SDL_Rect bounds;
-    Sprite* currentSprite;
+    TTF_Font*     font;
+    SDL_Rect      bounds;
+    Sprite*       currentSprite;
 
     std::vector<VariableUI> variables;
-    int scrollOffset;
-    int maxScroll;
+    int  scrollOffset;
+    int  maxScroll;
     bool visible;
     bool open;
 
-    // Add variable dialog
-    bool showAddDialog;
+    // Add-variable dialog
+    bool        showAddDialog;
     std::string newVarName;
     std::string newVarValue;
-    bool isStringVar;
-    SDL_Rect addNameRect;
-    SDL_Rect addValueRect;
-    SDL_Rect addConfirmRect;
-    SDL_Rect addCancelRect;
-    SDL_Rect stringToggleRect;
+    bool        isStringVar;
+    SDL_Rect    addNameRect;
+    SDL_Rect    addValueRect;
+    SDL_Rect    addConfirmRect;
+    SDL_Rect    addCancelRect;
+    SDL_Rect    stringToggleRect;
 
-    // Editing
-    int editingIndex;
-    bool editingValue;
+    // Inline editing
+    int         editingIndex;
+    bool        editingValue;
     std::string editBuf;
-    bool textInputActive;
-
-    void updateLayout();
-    void drawText(const std::string& text, int x, int y, SDL_Color color, int fontSize = 12);
-    void drawPanel();
-    void drawAddDialog();
-    void startEditing(int index, bool valueField);
-    void stopEditing();
+    bool        textInputActive;
 };
+
+// Lifecycle
+void vp_init           (VariablesPanel* vp, SDL_Renderer* renderer, TTF_Font* font);
+void vp_set_bounds     (VariablesPanel* vp, int x, int y, int w, int h);
+void vp_set_sprite     (VariablesPanel* vp, Sprite* sprite);
+void vp_update_from_sprite(VariablesPanel* vp);
+
+// Per-frame
+void vp_render         (VariablesPanel* vp);
+bool vp_handle_event   (VariablesPanel* vp, const SDL_Event* event);
+
+// Internal helpers (can stay in .cpp as static, declared here for clarity)
+void vp_update_layout  (VariablesPanel* vp);
+void vp_start_editing  (VariablesPanel* vp, int index, bool valueField);
+void vp_stop_editing   (VariablesPanel* vp);
 
 #endif

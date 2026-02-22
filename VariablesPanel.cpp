@@ -1,324 +1,312 @@
-//
-// Created by Markazi.co on 2/21/2026.
-//
 #include "VariablesPanel.h"
 #include <algorithm>
 
-static bool pointInRect(int x, int y, const SDL_Rect& r) {
+// ── Internal helpers ────────────────────────────────────────────────────────
+
+static bool vp_point_in_rect(int x, int y, const SDL_Rect& r) {
     return (x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h);
 }
 
-VariablesPanel::VariablesPanel()
-        : renderer(nullptr)
-        , font(nullptr)
-        , bounds{0, 0, 250, 300}
-        , currentSprite(nullptr)
-        , scrollOffset(0)
-        , maxScroll(0)
-        , visible(true)
-        , open(true)
-        , showAddDialog(false)
-        , isStringVar(false)
-        , editingIndex(-1)
-        , editingValue(false)
-        , textInputActive(false)
+static void vp_draw_text(VariablesPanel* vp, const std::string& text,
+                         int x, int y, SDL_Color color, int /*fontSize*/ = 12)
 {
-    newVarName = "";
-    newVarValue = "";
-    editBuf = "";
+    if (!vp->font || text.empty()) return;
+    SDL_Surface* surface = TTF_RenderText_Blended(vp->font, text.c_str(), color);
+    if (!surface) return;
+    SDL_Texture* texture = SDL_CreateTextureFromSurface(vp->renderer, surface);
+    if (texture) {
+        SDL_Rect dest = {x, y, surface->w, surface->h};
+        SDL_RenderCopy(vp->renderer, texture, nullptr, &dest);
+        SDL_DestroyTexture(texture);
+    }
+    SDL_FreeSurface(surface);
 }
 
-VariablesPanel::~VariablesPanel() {
+static void vp_draw_add_dialog(VariablesPanel* vp) {
+    // Semi-transparent overlay
+    SDL_SetRenderDrawBlendMode(vp->renderer, SDL_BLENDMODE_BLEND);
+    SDL_SetRenderDrawColor(vp->renderer, 0, 0, 0, 100);
+    SDL_Rect overlay = {vp->bounds.x, vp->bounds.y, vp->bounds.w, vp->bounds.h};
+    SDL_RenderFillRect(vp->renderer, &overlay);
+
+    // Dialog box
+    SDL_Rect dialog = {vp->bounds.x + 20, vp->bounds.y + 50, vp->bounds.w - 40, 150};
+    SDL_SetRenderDrawColor(vp->renderer, 255, 255, 255, 255);
+    SDL_RenderFillRect(vp->renderer, &dialog);
+    SDL_SetRenderDrawColor(vp->renderer, 0, 0, 0, 255);
+    SDL_RenderDrawRect(vp->renderer, &dialog);
+
+    vp_draw_text(vp, "New Variable", dialog.x + 10, dialog.y + 5, {0,0,0,255}, 14);
+
+    // Name field
+    SDL_RenderDrawRect(vp->renderer, &vp->addNameRect);
+    std::string nameLine = "Name: " + vp->newVarName +
+                           (vp->textInputActive && vp->editingIndex == -2 ? "|" : "");
+    vp_draw_text(vp, nameLine, vp->addNameRect.x + 5, vp->addNameRect.y + 5, {0,0,0,255}, 12);
+
+    // Value field
+    SDL_RenderDrawRect(vp->renderer, &vp->addValueRect);
+    std::string valDisplay = vp->newVarValue;
+    if (vp->isStringVar) valDisplay = "\"" + valDisplay + "\"";
+    std::string valLine = "Value: " + valDisplay +
+                          (vp->textInputActive && vp->editingIndex == -3 ? "|" : "");
+    vp_draw_text(vp, valLine, vp->addValueRect.x + 5, vp->addValueRect.y + 5, {0,0,0,255}, 12);
+
+    // String toggle checkbox
+    SDL_RenderDrawRect(vp->renderer, &vp->stringToggleRect);
+    if (vp->isStringVar) {
+        SDL_SetRenderDrawColor(vp->renderer, 0, 150, 0, 255);
+        SDL_Rect check = {vp->stringToggleRect.x + 3, vp->stringToggleRect.y + 3, 9, 9};
+        SDL_RenderFillRect(vp->renderer, &check);
+    }
+    vp_draw_text(vp, "String", vp->stringToggleRect.x + 20, vp->stringToggleRect.y, {0,0,0,255}, 12);
+
+    // Confirm button
+    SDL_SetRenderDrawColor(vp->renderer, 60, 140, 60, 255);
+    SDL_RenderFillRect(vp->renderer, &vp->addConfirmRect);
+    vp_draw_text(vp, "OK", vp->addConfirmRect.x + 20, vp->addConfirmRect.y + 5, {255,255,255,255}, 12);
+
+    // Cancel button
+    SDL_SetRenderDrawColor(vp->renderer, 140, 60, 60, 255);
+    SDL_RenderFillRect(vp->renderer, &vp->addCancelRect);
+    vp_draw_text(vp, "Cancel", vp->addCancelRect.x + 10, vp->addCancelRect.y + 5, {255,255,255,255}, 10);
 }
 
-void VariablesPanel::init(SDL_Renderer* r, TTF_Font* f) {
-    renderer = r;
-    font = f;
+// ── Public API ──────────────────────────────────────────────────────────────
+
+void vp_init(VariablesPanel* vp, SDL_Renderer* renderer, TTF_Font* font) {
+    vp->renderer      = renderer;
+    vp->font          = font;
+    vp->bounds        = {0, 0, 250, 300};
+    vp->currentSprite = nullptr;
+    vp->scrollOffset  = 0;
+    vp->maxScroll     = 0;
+    vp->visible       = true;
+    vp->open          = true;
+    vp->showAddDialog = false;
+    vp->newVarName    = "";
+    vp->newVarValue   = "";
+    vp->isStringVar   = false;
+    vp->editingIndex  = -1;
+    vp->editingValue  = false;
+    vp->editBuf       = "";
+    vp->textInputActive = false;
 }
 
-void VariablesPanel::setBounds(int x, int y, int w, int h) {
-    bounds = {x, y, w, h};
-    updateLayout();
+void vp_set_bounds(VariablesPanel* vp, int x, int y, int w, int h) {
+    vp->bounds = {x, y, w, h};
+    vp_update_layout(vp);
 }
 
-void VariablesPanel::setSprite(Sprite* sprite) {
-    currentSprite = sprite;
-    updateFromSprite();
+void vp_set_sprite(VariablesPanel* vp, Sprite* sprite) {
+    vp->currentSprite = sprite;
+    vp_update_from_sprite(vp);
 }
 
-void VariablesPanel::updateFromSprite() {
-    if (!currentSprite) return;
-
-    variables.clear();
-
-    for (const auto& pair : currentSprite->spriteVariables) {
+void vp_update_from_sprite(VariablesPanel* vp) {
+    if (!vp->currentSprite) return;
+    vp->variables.clear();
+    for (const auto& pair : vp->currentSprite->spriteVariables) {
         VariableUI var;
-        var.name = pair.first;
+        var.name     = pair.first;
         var.numValue = pair.second.numValue;
         var.strValue = pair.second.strValue;
         var.isString = pair.second.isString;
-        variables.push_back(var);
+        vp->variables.push_back(var);
     }
-
-    updateLayout();
+    vp_update_layout(vp);
 }
 
-void VariablesPanel::updateLayout() {
-    int y = bounds.y + 30;  // Start below header
+void vp_update_layout(VariablesPanel* vp) {
+    int y          = vp->bounds.y + 30;
     int itemHeight = 30;
-    int itemWidth = bounds.w - 20;
+    int itemWidth  = vp->bounds.w - 20;
 
-    for (size_t i = 0; i < variables.size(); i++) {
-        variables[i].rect = {bounds.x + 10, y, itemWidth, itemHeight};
-        variables[i].editBtn = {bounds.x + bounds.w - 60, y + 5, 25, 20};
-        variables[i].deleteBtn = {bounds.x + bounds.w - 30, y + 5, 20, 20};
+    for (size_t i = 0; i < vp->variables.size(); i++) {
+        vp->variables[i].rect      = {vp->bounds.x + 10, y, itemWidth, itemHeight};
+        vp->variables[i].editBtn   = {vp->bounds.x + vp->bounds.w - 60, y + 5, 25, 20};
+        vp->variables[i].deleteBtn = {vp->bounds.x + vp->bounds.w - 30, y + 5, 20, 20};
         y += itemHeight + 5;
     }
 
-    maxScroll = std::max(0, y - (bounds.y + bounds.h - 20));
+    vp->maxScroll = std::max(0, y - (vp->bounds.y + vp->bounds.h - 20));
 
-    // Add dialog layout
-    addNameRect = {bounds.x + 20, bounds.y + 100, 200, 25};
-    addValueRect = {bounds.x + 20, bounds.y + 140, 200, 25};
-    addConfirmRect = {bounds.x + 50, bounds.y + 180, 70, 25};
-    addCancelRect = {bounds.x + 130, bounds.y + 180, 70, 25};
-    stringToggleRect = {bounds.x + 20, bounds.y + 175, 15, 15};
+    // Add-dialog layout
+    vp->addNameRect      = {vp->bounds.x + 20, vp->bounds.y + 100, 200, 25};
+    vp->addValueRect     = {vp->bounds.x + 20, vp->bounds.y + 140, 200, 25};
+    vp->addConfirmRect   = {vp->bounds.x + 50, vp->bounds.y + 180,  70, 25};
+    vp->addCancelRect    = {vp->bounds.x + 130,vp->bounds.y + 180,  70, 25};
+    vp->stringToggleRect = {vp->bounds.x + 20, vp->bounds.y + 175,  15, 15};
 }
 
-void VariablesPanel::render(SDL_Renderer* r) {
-    if (!visible || !open) return;
+void vp_render(VariablesPanel* vp) {
+    if (!vp->visible || !vp->open) return;
 
-    // Panel background
-    SDL_SetRenderDrawColor(r, 240, 240, 250, 230);
-    SDL_RenderFillRect(r, &bounds);
-
-    // Border
-    SDL_SetRenderDrawColor(r, 100, 100, 150, 255);
-    SDL_RenderDrawRect(r, &bounds);
+    // Panel background + border
+    SDL_SetRenderDrawColor(vp->renderer, 240, 240, 250, 230);
+    SDL_RenderFillRect(vp->renderer, &vp->bounds);
+    SDL_SetRenderDrawColor(vp->renderer, 100, 100, 150, 255);
+    SDL_RenderDrawRect(vp->renderer, &vp->bounds);
 
     // Header
-    SDL_Rect header = {bounds.x, bounds.y, bounds.w, 25};
-    SDL_SetRenderDrawColor(r, 80, 80, 120, 255);
-    SDL_RenderFillRect(r, &header);
-    drawText("Variables", bounds.x + 10, bounds.y + 5, {255, 255, 255, 255}, 14);
+    SDL_Rect header = {vp->bounds.x, vp->bounds.y, vp->bounds.w, 25};
+    SDL_SetRenderDrawColor(vp->renderer, 80, 80, 120, 255);
+    SDL_RenderFillRect(vp->renderer, &header);
+    vp_draw_text(vp, "Variables", vp->bounds.x + 10, vp->bounds.y + 5, {255,255,255,255}, 14);
 
-    // Add variable button
-    SDL_Rect addBtn = {bounds.x + bounds.w - 80, bounds.y + 2, 70, 21};
-    SDL_SetRenderDrawColor(r, 60, 140, 60, 255);
-    SDL_RenderFillRect(r, &addBtn);
-    drawText("+ Add", addBtn.x + 10, addBtn.y + 3, {255, 255, 255, 255}, 10);
+    // Add button
+    SDL_Rect addBtn = {vp->bounds.x + vp->bounds.w - 80, vp->bounds.y + 2, 70, 21};
+    SDL_SetRenderDrawColor(vp->renderer, 60, 140, 60, 255);
+    SDL_RenderFillRect(vp->renderer, &addBtn);
+    vp_draw_text(vp, "+ Add", addBtn.x + 10, addBtn.y + 3, {255,255,255,255}, 10);
 
-    if (showAddDialog) {
-        drawAddDialog();
+    if (vp->showAddDialog) {
+        vp_draw_add_dialog(vp);
         return;
     }
 
-    // Variables list
-    int startY = bounds.y + 30 - scrollOffset;
+    // Variable list
+    int startY = vp->bounds.y + 30 - vp->scrollOffset;
+    for (size_t i = 0; i < vp->variables.size(); i++) {
+        const auto& var = vp->variables[i];
+        SDL_Rect bgRect = {vp->bounds.x + 5, startY, vp->bounds.w - 10, 25};
+        SDL_SetRenderDrawColor(vp->renderer, i % 2 ? 250 : 240, 240, 240, 255);
+        SDL_RenderFillRect(vp->renderer, &bgRect);
 
-    for (size_t i = 0; i < variables.size(); i++) {
-        const auto& var = variables[i];
-        SDL_Rect bgRect = {bounds.x + 5, startY, bounds.w - 10, 25};
-
-        // Background
-        SDL_SetRenderDrawColor(r, i % 2 ? 250 : 240, 240, 240, 255);
-        SDL_RenderFillRect(r, &bgRect);
-
-        // Variable name
         std::string display = var.name + ": ";
-        if (var.isString) {
-            display += "\"" + var.strValue + "\"";
-        } else {
-            display += std::to_string((int)var.numValue);
-        }
+        display += var.isString ? ("\"" + var.strValue + "\"")
+                                : std::to_string((int)var.numValue);
+        vp_draw_text(vp, display, vp->bounds.x + 10, startY + 5, {0,0,0,255}, 12);
 
-        drawText(display, bounds.x + 10, startY + 5, {0, 0, 0, 255}, 12);
+        // Edit button
+        SDL_Rect editBtn = {vp->bounds.x + vp->bounds.w - 60, startY + 3, 25, 19};
+        SDL_SetRenderDrawColor(vp->renderer, 70, 70, 200, 255);
+        SDL_RenderFillRect(vp->renderer, &editBtn);
+        vp_draw_text(vp, "E", editBtn.x + 8, editBtn.y + 3, {255,255,255,255}, 10);
 
-        // Edit button (small pencil)
-        SDL_Rect editBtn = {bounds.x + bounds.w - 60, startY + 3, 25, 19};
-        SDL_SetRenderDrawColor(r, 70, 70, 200, 255);
-        SDL_RenderFillRect(r, &editBtn);
-        drawText("E", editBtn.x + 8, editBtn.y + 3, {255, 255, 255, 255}, 10);
-
-        // Delete button (red X)
-        SDL_Rect delBtn = {bounds.x + bounds.w - 30, startY + 3, 25, 19};
-        SDL_SetRenderDrawColor(r, 200, 50, 50, 255);
-        SDL_RenderFillRect(r, &delBtn);
-        drawText("X", delBtn.x + 8, delBtn.y + 3, {255, 255, 255, 255}, 10);
+        // Delete button
+        SDL_Rect delBtn = {vp->bounds.x + vp->bounds.w - 30, startY + 3, 25, 19};
+        SDL_SetRenderDrawColor(vp->renderer, 200, 50, 50, 255);
+        SDL_RenderFillRect(vp->renderer, &delBtn);
+        vp_draw_text(vp, "X", delBtn.x + 8, delBtn.y + 3, {255,255,255,255}, 10);
 
         startY += 30;
     }
 }
 
-void VariablesPanel::drawAddDialog() {
-    // Semi-transparent overlay
-    SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);
-    SDL_SetRenderDrawColor(renderer, 0, 0, 0, 100);
-    SDL_Rect overlay = {bounds.x, bounds.y, bounds.w, bounds.h};
-    SDL_RenderFillRect(renderer, &overlay);
-
-    // Dialog box
-    SDL_Rect dialog = {bounds.x + 20, bounds.y + 50, bounds.w - 40, 150};
-    SDL_SetRenderDrawColor(renderer, 255, 255, 255, 255);
-    SDL_RenderFillRect(renderer, &dialog);
-    SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
-    SDL_RenderDrawRect(renderer, &dialog);
-
-    drawText("New Variable", dialog.x + 10, dialog.y + 5, {0, 0, 0, 255}, 14);
-
-    // Name field
-    SDL_RenderDrawRect(renderer, &addNameRect);
-    drawText("Name: " + newVarName + (textInputActive && editingIndex == -2 ? "|" : ""),
-             addNameRect.x + 5, addNameRect.y + 5, {0, 0, 0, 255}, 12);
-
-    // Value field
-    SDL_RenderDrawRect(renderer, &addValueRect);
-    std::string valueDisplay = newVarValue;
-    if (isStringVar) valueDisplay = "\"" + valueDisplay + "\"";
-    drawText("Value: " + valueDisplay + (textInputActive && editingIndex == -3 ? "|" : ""),
-             addValueRect.x + 5, addValueRect.y + 5, {0, 0, 0, 255}, 12);
-
-    // String toggle
-    SDL_RenderDrawRect(renderer, &stringToggleRect);
-    if (isStringVar) {
-        SDL_SetRenderDrawColor(renderer, 0, 150, 0, 255);
-        SDL_Rect check = {stringToggleRect.x + 3, stringToggleRect.y + 3, 9, 9};
-        SDL_RenderFillRect(renderer, &check);
-    }
-    drawText("String", stringToggleRect.x + 20, stringToggleRect.y, {0, 0, 0, 255}, 12);
-
-    // Confirm button
-    SDL_SetRenderDrawColor(renderer, 60, 140, 60, 255);
-    SDL_RenderFillRect(renderer, &addConfirmRect);
-    drawText("OK", addConfirmRect.x + 20, addConfirmRect.y + 5, {255, 255, 255, 255}, 12);
-
-    // Cancel button
-    SDL_SetRenderDrawColor(renderer, 140, 60, 60, 255);
-    SDL_RenderFillRect(renderer, &addCancelRect);
-    drawText("Cancel", addCancelRect.x + 10, addCancelRect.y + 5, {255, 255, 255, 255}, 10);
-}
-
-bool VariablesPanel::handleEvent(const SDL_Event* event) {
-    if (!visible || !open) return false;
+bool vp_handle_event(VariablesPanel* vp, const SDL_Event* event) {
+    if (!vp->visible || !vp->open) return false;
 
     if (event->type == SDL_MOUSEBUTTONDOWN) {
         int mx = event->button.x;
         int my = event->button.y;
 
-        if (!pointInRect(mx, my, bounds)) return false;
+        if (!vp_point_in_rect(mx, my, vp->bounds)) return false;
 
         // Add button
-        SDL_Rect addBtn = {bounds.x + bounds.w - 80, bounds.y + 2, 70, 21};
-        if (pointInRect(mx, my, addBtn)) {
-            showAddDialog = true;
-            newVarName = "";
-            newVarValue = "";
-            isStringVar = false;
+        SDL_Rect addBtn = {vp->bounds.x + vp->bounds.w - 80, vp->bounds.y + 2, 70, 21};
+        if (vp_point_in_rect(mx, my, addBtn)) {
+            vp->showAddDialog = true;
+            vp->newVarName    = "";
+            vp->newVarValue   = "";
+            vp->isStringVar   = false;
             return true;
         }
 
-        if (showAddDialog) {
-            if (pointInRect(mx, my, addNameRect)) {
-                editingIndex = -2;  // Name field
-                editingValue = false;
-                editBuf = newVarName;
-                textInputActive = true;
+        if (vp->showAddDialog) {
+            if (vp_point_in_rect(mx, my, vp->addNameRect)) {
+                vp->editingIndex  = -2;
+                vp->editingValue  = false;
+                vp->editBuf       = vp->newVarName;
+                vp->textInputActive = true;
                 SDL_StartTextInput();
                 return true;
             }
-            if (pointInRect(mx, my, addValueRect)) {
-                editingIndex = -3;  // Value field
-                editingValue = true;
-                editBuf = newVarValue;
-                textInputActive = true;
+            if (vp_point_in_rect(mx, my, vp->addValueRect)) {
+                vp->editingIndex  = -3;
+                vp->editingValue  = true;
+                vp->editBuf       = vp->newVarValue;
+                vp->textInputActive = true;
                 SDL_StartTextInput();
                 return true;
             }
-            if (pointInRect(mx, my, stringToggleRect)) {
-                isStringVar = !isStringVar;
+            if (vp_point_in_rect(mx, my, vp->stringToggleRect)) {
+                vp->isStringVar = !vp->isStringVar;
                 return true;
             }
-            if (pointInRect(mx, my, addConfirmRect)) {
-                if (!newVarName.empty() && currentSprite) {
-                    myVariable newVar;
-                    if (isStringVar) {
-                        newVar.isString = true;
-                        newVar.strValue = newVarValue;
-                        newVar.numValue = 0;
-                    } else {
-                        newVar.isString = false;
-                        newVar.numValue = newVarValue.empty() ? 0 : std::stod(newVarValue);
-                        newVar.strValue = "";
+            if (vp_point_in_rect(mx, my, vp->addConfirmRect)) {
+                if (!vp->newVarName.empty() && vp->currentSprite) {
+                    // Prevent duplicate names
+                    if (vp->currentSprite->spriteVariables.count(vp->newVarName) == 0) {
+                        myVariable newVar;
+                        if (vp->isStringVar) {
+                            newVar.isString  = true;
+                            newVar.strValue  = vp->newVarValue;
+                            newVar.numValue  = 0;
+                        } else {
+                            newVar.isString  = false;
+                            newVar.numValue  = vp->newVarValue.empty() ? 0 : std::stod(vp->newVarValue);
+                            newVar.strValue  = "";
+                        }
+                        vp->currentSprite->spriteVariables[vp->newVarName] = newVar;
+                        vp_update_from_sprite(vp);
                     }
-                    currentSprite->spriteVariables[newVarName] = newVar;
-                    updateFromSprite();
                 }
-                showAddDialog = false;
-                textInputActive = false;
+                vp->showAddDialog   = false;
+                vp->textInputActive = false;
                 SDL_StopTextInput();
                 return true;
             }
-            if (pointInRect(mx, my, addCancelRect)) {
-                showAddDialog = false;
-                textInputActive = false;
+            if (vp_point_in_rect(mx, my, vp->addCancelRect)) {
+                vp->showAddDialog   = false;
+                vp->textInputActive = false;
                 SDL_StopTextInput();
                 return true;
             }
             return true;
         }
 
-        // Handle variable interactions
-        int startY = bounds.y + 30 - scrollOffset;
-        for (size_t i = 0; i < variables.size(); i++) {
-            SDL_Rect editBtn = {bounds.x + bounds.w - 60, startY + 3, 25, 19};
-            SDL_Rect delBtn = {bounds.x + bounds.w - 30, startY + 3, 25, 19};
+        // Variable row interactions
+        int startY = vp->bounds.y + 30 - vp->scrollOffset;
+        for (size_t i = 0; i < vp->variables.size(); i++) {
+            SDL_Rect editBtn = {vp->bounds.x + vp->bounds.w - 60, startY + 3, 25, 19};
+            SDL_Rect delBtn  = {vp->bounds.x + vp->bounds.w - 30, startY + 3, 25, 19};
 
-            if (pointInRect(mx, my, editBtn)) {
-                startEditing(i, true);
+            if (vp_point_in_rect(mx, my, editBtn)) {
+                vp_start_editing(vp, (int)i, true);
                 return true;
             }
-            if (pointInRect(mx, my, delBtn)) {
-                if (currentSprite) {
-                    currentSprite->spriteVariables.erase(variables[i].name);
-                    updateFromSprite();
-                }
+            if (vp_point_in_rect(mx, my, delBtn)) {
+                if (vp->currentSprite)
+                    vp->currentSprite->spriteVariables.erase(vp->variables[i].name);
+                vp_update_from_sprite(vp);
                 return true;
             }
             startY += 30;
         }
     }
 
-    if (event->type == SDL_TEXTINPUT && textInputActive) {
-        if (editingIndex == -2) {
-            newVarName += event->text.text;
-        } else if (editingIndex == -3) {
-            newVarValue += event->text.text;
-        } else if (editingIndex >= 0) {
-            editBuf += event->text.text;
-        }
+    if (event->type == SDL_TEXTINPUT && vp->textInputActive) {
+        if      (vp->editingIndex == -2) vp->newVarName  += event->text.text;
+        else if (vp->editingIndex == -3) vp->newVarValue += event->text.text;
+        else if (vp->editingIndex >= 0)  vp->editBuf     += event->text.text;
         return true;
     }
 
-    if (event->type == SDL_KEYDOWN && textInputActive) {
+    if (event->type == SDL_KEYDOWN && vp->textInputActive) {
         if (event->key.keysym.sym == SDLK_BACKSPACE) {
-            if (editingIndex == -2 && !newVarName.empty()) {
-                newVarName.pop_back();
-            } else if (editingIndex == -3 && !newVarValue.empty()) {
-                newVarValue.pop_back();
-            } else if (editingIndex >= 0 && !editBuf.empty()) {
-                editBuf.pop_back();
-            }
+            if      (vp->editingIndex == -2 && !vp->newVarName.empty())  vp->newVarName.pop_back();
+            else if (vp->editingIndex == -3 && !vp->newVarValue.empty()) vp->newVarValue.pop_back();
+            else if (vp->editingIndex >= 0  && !vp->editBuf.empty())     vp->editBuf.pop_back();
             return true;
         }
         if (event->key.keysym.sym == SDLK_RETURN) {
-            stopEditing();
+            vp_stop_editing(vp);
             return true;
         }
         if (event->key.keysym.sym == SDLK_ESCAPE) {
-            if (showAddDialog) {
-                showAddDialog = false;
-            }
-            stopEditing();
+            if (vp->showAddDialog) vp->showAddDialog = false;
+            vp_stop_editing(vp);
             return true;
         }
     }
@@ -326,63 +314,50 @@ bool VariablesPanel::handleEvent(const SDL_Event* event) {
     return false;
 }
 
-void VariablesPanel::startEditing(int index, bool valueField) {
-    editingIndex = index;
-    editingValue = valueField;
-    if (index >= 0 && index < (int)variables.size()) {
+void vp_start_editing(VariablesPanel* vp, int index, bool valueField) {
+    vp->editingIndex = index;
+    vp->editingValue = valueField;
+    if (index >= 0 && index < (int)vp->variables.size()) {
         if (valueField) {
-            editBuf = variables[index].isString ?
-                      variables[index].strValue :
-                      std::to_string((int)variables[index].numValue);
+            vp->editBuf = vp->variables[index].isString
+                          ? vp->variables[index].strValue
+                          : std::to_string((int)vp->variables[index].numValue);
         } else {
-            editBuf = variables[index].name;
+            vp->editBuf = vp->variables[index].name;
         }
     }
-    textInputActive = true;
+    vp->textInputActive = true;
     SDL_StartTextInput();
 }
 
-void VariablesPanel::stopEditing() {
-    if (editingIndex >= 0 && editingIndex < (int)variables.size() && currentSprite) {
-        std::string oldName = variables[editingIndex].name;
-        myVariable var = currentSprite->spriteVariables[oldName];
+void vp_stop_editing(VariablesPanel* vp) {
+    if (vp->editingIndex >= 0 &&
+        vp->editingIndex < (int)vp->variables.size() &&
+        vp->currentSprite)
+    {
+        std::string oldName = vp->variables[vp->editingIndex].name;
+        myVariable var = vp->currentSprite->spriteVariables[oldName];
 
-        if (editingValue) {
-            // Update value
-            if (var.isString) {
-                var.strValue = editBuf;
-            } else {
-                var.numValue = editBuf.empty() ? 0 : std::stod(editBuf);
-            }
-            currentSprite->spriteVariables[oldName] = var;
+        if (vp->editingValue) {
+            if (var.isString)
+                var.strValue = vp->editBuf;
+            else
+                var.numValue = vp->editBuf.empty() ? 0 : std::stod(vp->editBuf);
+            vp->currentSprite->spriteVariables[oldName] = var;
         } else {
-            // Rename variable
-            currentSprite->spriteVariables[editBuf] = var;
-            currentSprite->spriteVariables.erase(oldName);
+            // Rename: only allow if new name doesn't already exist
+            if (!vp->editBuf.empty() &&
+                vp->currentSprite->spriteVariables.count(vp->editBuf) == 0)
+            {
+                vp->currentSprite->spriteVariables[vp->editBuf] = var;
+                vp->currentSprite->spriteVariables.erase(oldName);
+            }
         }
-        updateFromSprite();
+        vp_update_from_sprite(vp);
     }
 
-    editingIndex = -1;
-    editBuf.clear();
-    textInputActive = false;
+    vp->editingIndex    = -1;
+    vp->editBuf.clear();
+    vp->textInputActive = false;
     SDL_StopTextInput();
-}
-
-void VariablesPanel::drawText(const std::string& text, int x, int y, SDL_Color color, int fontSize) {
-    if (!font || text.empty()) return;
-
-    // Use the font (you might want to create different sizes)
-    TTF_Font* useFont = font;  // Assume font is already the right size
-
-    SDL_Surface* surface = TTF_RenderText_Blended(useFont, text.c_str(), color);
-    if (!surface) return;
-
-    SDL_Texture* texture = SDL_CreateTextureFromSurface(renderer, surface);
-    if (texture) {
-        SDL_Rect dest = {x, y, surface->w, surface->h};
-        SDL_RenderCopy(renderer, texture, nullptr, &dest);
-        SDL_DestroyTexture(texture);
-    }
-    SDL_FreeSurface(surface);
 }

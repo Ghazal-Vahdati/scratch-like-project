@@ -1,7 +1,3 @@
-//
-// Created by Markazi.co on 2/19/2026.
-//
-
 #ifndef UI_H
 #define UI_H
 
@@ -13,156 +9,179 @@
 #include "Setting_Panel.h"
 #include "VariablesPanel.h"
 
-// Forward declaration of TTF_Font
 struct _TTF_Font;
 typedef struct _TTF_Font TTF_Font;
 
-// Data sent to backend later
+
+// ── Data a block carries into the execution sequence ────────────────────────
 struct CodeItem {
-    int blockId;
+    int         blockId;
     std::string category;
     std::string displayName;
-    double number1, number2;
+    double      number1, number2;
     std::string text1, text2;
-    // Which fields this block actually uses (set from BlockData when added)
-    bool hasNumber1 = false;
-    bool hasNumber2 = false;
-    bool hasText1   = false;
-    bool hasText2   = false;
+    bool        hasNumber1 = false;
+    bool        hasNumber2 = false;
+    bool        hasText1   = false;
+    bool        hasText2   = false;
 };
 
-class UI {
-public:
-    UI(int width, int height);
-    ~UI();
+// ── Internal sub-types (kept here so ui.cpp can use them directly) ───────────
+struct UiCategory {
+    SDL_Rect    rect;
+    std::string name;
+    SDL_Color   color;
+};
 
-    void updateLayout(int width, int height);
-    void render(SDL_Renderer* renderer);
-    void handleClick(int mouseX, int mouseY);
-    void loadSprite(SDL_Renderer* renderer, const std::string& imagePath);
-    void moveSprite(int dx, int dy);
-    void resetSpritePosition();
-    bool wasStartClicked() const { return startClicked; }
-    void resetStartClicked() { startClicked = false; }
-    bool wasResetClicked() const { return resetClicked; }
-    void resetResetClicked() { resetClicked = false; }
-    void setSpriteVisible(bool visible);
-    void setSpriteSize(double size);
-    void handleMouseMove(int mx, int my);
-    void handleMouseUp();
-    void handleTextInput(const char* text);
-    void handleKeyDown(SDL_Keycode key);
-    void setSprite(Sprite* sprite) { currentSprite = sprite;}
-    SDL_Point stageToScreen(double stageX, double stageY) const;
-    SDL_Point screenToStage(int screenX, int screenY) const;
-    void setSpriteScreenPos(double stageX, double stageY);
+struct UiCodeButton {
+    SDL_Rect    rect;
+    int         blockId;
+    std::string category;
+    std::string name;
+    SDL_Color   color;
+    double      defaultNumber1;
+    double      defaultNumber2;
+    std::string defaultText1;
+    std::string defaultText2;
+};
 
-    const std::vector<CodeItem>& getSequence() const;
-    std::vector<Block> getBlocksForExecution() const;
+// ── Main UI state ────────────────────────────────────────────────────────────
+struct UI {
+    // Fonts
+    TTF_Font* fontNormal;
+    TTF_Font* fontSmall;
+    TTF_Font* fontLarge;
 
-    SDL_Rect getStagePanel() const { return stagePanel; }
-    SDL_Rect getSpriteRect() const { return spriteRect; }
-
-    void clearSequence();
-    void addToSequence(const CodeItem& item);
-    void updateSpriteInfo(double x, double y, double size, double direction);
-
-    SettingPanel* getSettingPanel() { return &settingPanel; }
-
-
-private:
-
-    VariablesPanel variablesPanel;
-    bool variablesPanelOpen;
-    SDL_Rect variablesButton;
-    TTF_Font* fontNormal;  // Normal font (16pt)
-    TTF_Font* fontSmall;   // Small font (12pt) for long text
-    TTF_Font* fontLarge;   // Large font (20pt) for titles
-
+    // Sprite rendering
     SDL_Texture* spriteTexture;
-    SDL_Rect spriteRect;
-    SDL_Rect spriteSrcRect;
-    SDL_Rect startButton;
-    SDL_Rect resetButton;
-    int spriteWidth;
-    int spriteHeight;
-    bool spriteLoaded;
-    bool startClicked=false;
-    float spriteScale;
-    int spriteYOffset;
-    bool resetClicked = false;
-    bool isVisible = true;
-    bool isDragging = false;
-    int dragOffsetX = 0;
-    int dragOffsetY = 0;
-    bool isDraggingBlock = false;
-    int draggingBlockIndex = -1;
-    int blockDragOffsetY = 0;
-    int ghostY = 0;
-    double displayX = 0;
-    double displayY = 0;
-    double displaySize = 100;
-    double displayDirection = 0;
-    SettingPanel settingPanel;
-    bool settingPanelOpen = false;
-    bool settingPanelInitialized = false;
-    SDL_Rect settingsButton;
-    Sprite* currentSprite;
+    SDL_Rect     spriteRect;
+    SDL_Rect     spriteSrcRect;
+    int          spriteWidth;
+    int          spriteHeight;
+    bool         spriteLoaded;
+    float        spriteScale;
+    int          spriteYOffset;
+    bool         isVisible;
 
+    // Sprite drag
+    bool isDragging;
+    int  dragOffsetX;
+    int  dragOffsetY;
 
-    // ── Inline sequence-block editing ──────────────────────────
-    // Which block in the sequence is being edited (-1 = none)
-    int  editingBlockIndex = -1;
-    // Which field: 0=number1, 1=number2, 2=text1, 3=text2
-    int  editingField      = -1;
-    std::string editBuf;           // current typed text
-    bool editActive        = false;
+    // Block drag-reorder
+    bool isDraggingBlock;
+    int  draggingBlockIndex;
+    int  blockDragOffsetY;
+    int  ghostY;
 
-    void drawText(SDL_Renderer* renderer,
-                  const std::string& text,
-                  int x, int y,
-                  SDL_Color color = {255, 255, 255, 255},
-                  int fontSize = 16);  // Added fontSize parameter
+    // Displayed sprite info (stage coordinates)
+    double displayX;
+    double displayY;
+    double displaySize;
+    double displayDirection;
 
-    bool isLongText(const std::string& text);  // Helper to check text length
-
-    struct Category {
-        SDL_Rect rect;
-        std::string name;
-        SDL_Color color;
-    };
-
-    struct CodeButton
-    {
-        SDL_Rect rect;
-        int blockId;
-        std::string category;
-        std::string name;
-        SDL_Color color;
-        // Default parameter values
-        double defaultNumber1;
-        double defaultNumber2;
-        std::string defaultText1;
-        std::string defaultText2;
-    };
-
+    // Layout rects
     SDL_Rect categoryPanel;
     SDL_Rect codePanel;
     SDL_Rect stagePanel;
     SDL_Rect codeBlocksArea;
     SDL_Rect sequenceArea;
     SDL_Rect clearButton;
+    SDL_Rect startButton;
+    SDL_Rect resetButton;
+    SDL_Rect settingsButton;
+    SDL_Rect variablesButton;
+    SDL_Rect saveButton;
+    SDL_Rect loadButton;
+    SDL_Rect logButton;
+    SDL_Rect soundButton;
+    bool soundButtonClicked;
 
-    std::vector<Category> categories;
-    std::vector<CodeButton> codeButtons;
-    std::vector<CodeItem> sequence;
+    // Panels
+    SettingPanel  settingPanel;
+    bool          settingPanelOpen;
+    bool          settingPanelInitialized;
+    VariablesPanel variablesPanel;
+    bool           variablesPanelOpen;
 
-    std::string activeCategory;
+    // Block palette + sequence
+    std::vector<UiCategory>   categories;
+    std::vector<UiCodeButton> codeButtons;
+    std::vector<CodeItem>     sequence;
+    std::string               activeCategory;
 
-    void initCategories();
-    void initCodeButtons();
-    bool pointInRect(int x, int y, const SDL_Rect& r);
+    // Inline sequence-block editing
+    int         editingBlockIndex;
+    int         editingField;       // 0=number1  1=number2  2=text1  3=text2
+    std::string editBuf;
+    bool        editActive;
 
+    // Button-press flags (consumed by main loop)
+    bool startClicked;
+    bool resetClicked;
+    bool saveClicked;
+    bool loadClicked;
+    bool logPanelOpen;
+    std::vector<std::string> executionLog;
+
+    // Backdrop
+    SDL_Texture* backdropTexture;
+    bool backdropLoaded;
+
+    // Sound flag
+    bool soundEnabled;
+
+    // Pointer to the game sprite (owned by main)
+    Sprite* currentSprite;
 };
+
+void ui_save_project(UI* ui);
+void ui_load_project(UI* ui);
+
+// ── Lifecycle ────────────────────────────────────────────────────────────────
+void ui_init        (UI* ui, int width, int height);
+void ui_destroy     (UI* ui);
+void ui_update_layout(UI* ui, int width, int height);
+
+// ── Per-frame ────────────────────────────────────────────────────────────────
+void ui_render      (UI* ui, SDL_Renderer* renderer);
+
+// ── Input ────────────────────────────────────────────────────────────────────
+void ui_handle_click     (UI* ui, int mouseX, int mouseY);
+void ui_handle_mouse_move(UI* ui, int mx, int my);
+void ui_handle_mouse_up  (UI* ui);
+void ui_handle_text_input(UI* ui, const char* text);
+void ui_handle_key_down  (UI* ui, SDL_Keycode key);
+
+// ── Sprite control ───────────────────────────────────────────────────────────
+void       ui_load_sprite       (UI* ui, SDL_Renderer* renderer, const std::string& imagePath);
+void       ui_load_backdrop(UI* ui, SDL_Renderer* renderer, const std::string& path);
+void       ui_move_sprite       (UI* ui, int dx, int dy);
+void       ui_reset_sprite_pos  (UI* ui);
+void       ui_set_sprite_visible(UI* ui, bool visible);
+void       ui_set_sprite_size   (UI* ui, double size);
+void       ui_set_sprite_screen_pos(UI* ui, double stageX, double stageY);
+void       ui_update_sprite_info(UI* ui, double x, double y, double size, double direction);
+void       ui_set_sprite        (UI* ui, Sprite* sprite);
+
+// ── Coordinate helpers ───────────────────────────────────────────────────────
+SDL_Point  ui_stage_to_screen(const UI* ui, double stageX, double stageY);
+SDL_Point  ui_screen_to_stage(const UI* ui, int screenX, int screenY);
+
+// ── Sequence helpers ─────────────────────────────────────────────────────────
+const std::vector<CodeItem>& ui_get_sequence        (const UI* ui);
+std::vector<Block>           ui_get_blocks_for_exec (const UI* ui);
+void                         ui_clear_sequence      (UI* ui);
+void                         ui_add_to_sequence     (UI* ui, const CodeItem& item);
+
+// ── Button-flag accessors ────────────────────────────────────────────────────
+bool ui_was_start_clicked (const UI* ui);
+void ui_reset_start_clicked(UI* ui);
+bool ui_was_reset_clicked (const UI* ui);
+void ui_reset_reset_clicked(UI* ui);
+
+// ── Layout getters ───────────────────────────────────────────────────────────
+SDL_Rect ui_get_stage_panel (const UI* ui);
+SDL_Rect ui_get_sprite_rect (const UI* ui);
 
 #endif
